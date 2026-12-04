@@ -1,0 +1,29 @@
+{
+  "redirects": [
+    {
+      "source": "/about.html",
+      "destination": "/html/about.html",
+      "permanent": true
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/html/contact.html",
+      "permanent": true
+    },
+    {
+      "source": "/news.html",
+      "destination": "/html/news.html",
+      "permanent": true
+    },
+    {
+      "source": "/programmes.html",
+      "destination": "/html/programmes.html",
+      "permanent": true
+    },
+    {
+      "source": "/projects.html",
+      "destination": "/html/projects.html",
+      "permanent": true
+    }
+  ]
+}
