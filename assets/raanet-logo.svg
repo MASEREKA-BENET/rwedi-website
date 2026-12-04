@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 126" role="img" aria-labelledby="title desc">
+  <title id="title">Rural Advancement Africa Network</title><desc id="desc">Emblem with mountains, sunrise, people and a tree.</desc>
+  <rect width="300" height="126" fill="#fff"/>
+  <g transform="translate(70 3)">
+    <path d="M13 55A70 70 0 0 1 147 55" fill="none" stroke="#17612e" stroke-width="4"/>
+    <circle cx="80" cy="31" r="17" fill="#f1b83b"/>
+    <g stroke="#f1b83b" stroke-width="2"><path d="M80 4v9M55 10l7 8M105 10l-7 8M45 31h12M103 31h12"/></g>
+    <path d="m22 60 32-32 15 15 15-22 40 39z" fill="#24678a"/>
+    <path d="m54 28 9 11 7-8 14-10 10 16 10-8 20 31H22z" fill="#fff"/>
+    <path d="M4 66q32-17 62 0t64 0v18q-34 19-65 0T4 84z" fill="#4f9a36"/>
+    <path d="M4 75q30-16 62 0t64 0" fill="none" stroke="#f1b83b" stroke-width="3"/>
+    <g fill="#17612e"><circle cx="48" cy="58" r="5"/><circle cx="80" cy="57" r="5"/><circle cx="111" cy="58" r="5"/></g>
+    <g fill="none" stroke="#17612e" stroke-width="4" stroke-linecap="round"><path d="M48 64v12m-8-8 8 5 8-5M80 63v13m-8-8 8 5 8-5M111 64v12m-8-8 8 5 8-5"/></g>
+    <path d="M139 65v19m0-27c-14 0-16 15-7 17 1-9 7-10 7-17zm0 0c14 0 16 15 7 17-1-9-7-10-7-17z" fill="#17612e"/>
+  </g>
+  <text x="150" y="110" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="bold" fill="#0d3e25">Rural Advancement Africa Network</text>
+  <text x="150" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#17612e">(RAANET)</text>
+</svg>
