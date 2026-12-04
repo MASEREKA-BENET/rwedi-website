@@ -40,4 +40,11 @@ Then visit <http://localhost:8000>.
 
 ## Deploy
 
-This is a static site and can be hosted on Vercel, GitHub Pages or another static host. No build command is required. The current workspace must be connected to its intended Git remote and Vercel project before remote deployment can be updated.
+This is a static site and requires no build step. To create a new Vercel deployment:
+
+1. Import `MASEREKA-BENET/rwedi-website` from GitHub and select `main` as the production branch.
+2. Set the project root to the repository root, where `index.html` and `vercel.json` are located.
+3. Use the `Other` framework preset and leave the build command unset. Do not set the output directory to `html/`; the homepage and shared assets are at the repository root.
+4. Deploy. Vercel reads `vercel.json` to redirect the previous root-level page URLs to their new locations under `html/`.
+
+The site can also be hosted on GitHub Pages or another static host. For hosts that do not read `vercel.json`, configure equivalent redirects for the legacy `.html` page URLs.
