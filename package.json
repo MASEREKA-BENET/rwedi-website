@@ -4,6 +4,11 @@
   "version": "1.0.0",
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node _scripts/build.mjs"
+    "build": "node _scripts/build.mjs",
+    "prestart": "node _scripts/build.mjs",
+    "start": "node _scripts/server.mjs"
+  },
+  "dependencies": {
+    "express": "5"
   }
 }
