@@ -20,9 +20,9 @@
 
   if (nav) {
     nav.innerHTML = groups.map((group, index) => {
-      const active = current === group.href.split('#')[0] && !group.cta;
+      const active = current === group.href.split('#')[0] && !group.href.includes('#') && !group.cta;
       const itemLinks = group.items ? `<div class="nav-dropdown" id="nav-dropdown-${index}">${group.items.map(([label, href]) => `<a href="${siteHref(href)}">${label}</a>`).join('')}</div>` : '';
-      return `<div class="nav-item${group.items ? ' has-dropdown' : ''}${group.cta ? ' nav-support' : ''}"><a class="nav-link${group.cta ? ' nav-cta' : ''}" href="${siteHref(group.href)}"${active ? ' aria-current="page"' : ''}${group.items ? ` aria-haspopup="true" aria-expanded="false" aria-controls="nav-dropdown-${index}"` : ''}>${group.title}${group.items ? '<span class="dropdown-chevron" aria-hidden="true">⌄</span>' : ''}</a>${itemLinks}</div>`;
+      return `<div class="nav-item${group.items ? ' has-dropdown' : ''}${group.cta ? ' nav-support' : ''}"><a class="nav-link${group.cta ? ' nav-cta' : ''}" href="${siteHref(group.href)}"${active ? ' aria-current="page"' : ''}${group.items ? ` aria-haspopup="true" aria-expanded="false" aria-controls="nav-dropdown-${index}"` : ''}>${group.title}${group.items ? '<span class="dropdown-chevron" aria-hidden="true"></span>' : ''}</a>${itemLinks}</div>`;
     }).join('');
   }
 
