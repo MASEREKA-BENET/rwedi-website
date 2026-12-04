@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: rwedi-website
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: yarn install --frozen-lockfile && yarn build
+    staticPublishPath: ./dist
+    routes:
+      - type: redirect
+        source: /about.html
+        destination: /html/about.html
+      - type: redirect
+        source: /contact.html
+        destination: /html/contact.html
+      - type: redirect
+        source: /news.html
+        destination: /html/news.html
+      - type: redirect
+        source: /programmes.html
+        destination: /html/programmes.html
+      - type: redirect
+        source: /projects.html
+        destination: /html/projects.html
