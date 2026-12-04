@@ -31,7 +31,7 @@
   });
   nav?.querySelectorAll('.has-dropdown > .nav-link').forEach(link => {
     link.addEventListener('click', event => {
-      if (window.matchMedia('(max-width: 1000px)').matches) {
+      if (window.matchMedia('(max-width: 1480px)').matches) {
         event.preventDefault();
         const open = link.getAttribute('aria-expanded') === 'true';
         closeDropdowns(link);
