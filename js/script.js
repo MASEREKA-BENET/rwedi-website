@@ -81,7 +81,7 @@
     'about.html': [
       { label: 'Community planting', src: 'assets/programme-environment.jpeg' },
       { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
-      { label: 'Community farming', src: 'assets/kasese-farmers-planting.png' }
+      { label: 'Community farming', src: 'assets/kasese-farmers-planting.jpg' }
     ],
     'programmes.html': [
       { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
@@ -92,10 +92,10 @@
     'projects.html': [
       { label: 'Proposed pilot', src: 'assets/kithoma-youth-led-climate-smart-farming.jpeg' },
       { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
-      { label: 'Community', src: 'assets/kasese-farmers-planting.png' }
+      { label: 'Community', src: 'assets/kasese-farmers-planting.jpg' }
     ],
     'contact.html': [
-      { label: 'Community', src: 'assets/kasese-farmers-planting.png' },
+      { label: 'Community', src: 'assets/kasese-farmers-planting.jpg' },
       { label: 'Youth', src: 'assets/programme-youth.jpeg' },
       { label: 'Education', src: 'assets/programme-education.jpeg' },
       { label: 'Environment', src: 'assets/programme-environment.jpeg' }
