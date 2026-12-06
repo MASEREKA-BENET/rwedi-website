@@ -23,7 +23,7 @@ Then visit <http://localhost:8000>.
 
 ## Content and assets
 
-- The supplied organisation logo is `assets/raanet-logo.png` and the matching SVG is `assets/raanet-logo.svg`.
+- The current organisation logo is `assets/raanet-logo.jpeg`.
 - The supplied organisational profile is `docs/Organisational Profile.pdf`.
 - The homepage uses supplied community and programme imagery. Images are not described as specific RAANET achievements unless that association is documented.
 - Founder names, Enos Kabale’s designation, mission, vision, values, programme areas, target groups, geographic focus, partnership approach and proposed governance are based on the supplied Organisational Profile PDF.
