@@ -4,13 +4,9 @@ A responsive static website for RAANET, built with semantic HTML, shared CSS and
 
 ## Preview locally
 
-Open `index.html` in a browser, or run a local static server from this folder:
+Run `npm install` if dependencies are missing, then `npm start`. Open http://localhost:10000/ for the public site or http://localhost:10000/admin/ for the dashboard. The dashboard uses the RAANET Neon development branch. First-time staff can choose **Set or reset password**.
 
-```sh
-python -m http.server 8000
-```
-
-Then visit <http://localhost:8000>.
+See [Dashboard operations](docs/RUNBOOK.md) and the [staff content guide](docs/CONTENT-GUIDE.md).
 
 ## Project structure
 
@@ -40,11 +36,4 @@ Then visit <http://localhost:8000>.
 
 ## Deploy
 
-This is a static site and requires no build step. To create a new Vercel deployment:
-
-1. Import `MASEREKA-BENET/rwedi-website` from GitHub and select `main` as the production branch.
-2. Set the project root to the repository root, where `index.html` and `vercel.json` are located.
-3. Use the `Other` framework preset and leave the build command unset. Do not set the output directory to `html/`; the homepage and shared assets are at the repository root.
-4. Deploy. Vercel reads `vercel.json` to redirect the previous root-level page URLs to their new locations under `html/`.
-
-The site can also be hosted on GitHub Pages or another static host. For hosts that do not read `vercel.json`, configure equivalent redirects for the legacy `.html` page URLs.
+Run `npm run build` to generate `dist/`. Render uses the existing Yarn build command and Vercel uses the configured output directory. Preserve the legacy redirects in `vercel.json` and `render.yaml`. Configure the deployment origin in Neon before publishing. See [Dashboard operations](docs/RUNBOOK.md).

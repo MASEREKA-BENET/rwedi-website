@@ -1,8 +1,13 @@
-(() => {
+(async () => {
+  let finishContent;
+  if (location.protocol !== "file:") {
+    try { finishContent = await (await import("./content.js")).loadContent(); }
+    catch (error) { console.warn("Using the static RAANET page.", error.message); }
+  }
   const nav = document.querySelector('.site-nav');
   const menuButton = document.querySelector('.menu-toggle');
   const current = window.location.pathname.split('/').pop() || 'index.html';
-  const inHtmlDirectory = window.location.pathname.split('/').slice(-2, -1)[0] === 'html';
+  const inHtmlDirectory = window.location.pathname.split('/').slice(-2, -1)[0] === 'html' || location.pathname.includes('/p/');
   const siteHref = href => inHtmlDirectory
     ? (href.startsWith('index.html') ? `../${href}` : href)
     : (href.startsWith('index.html') ? href : `html/${href}`);
@@ -57,19 +62,26 @@
 
   const hero = document.querySelector('.hero');
   const slides = hero ? Array.from(hero.querySelectorAll('.hero-slide')) : [];
-  if (slides.length > 1) {
+  if (slides.length) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let active = Math.max(0, slides.findIndex(slide => slide.classList.contains('is-active')));
     let paused = reducedMotion.matches;
     let timer;
+    const heading = hero.querySelector('h1'), description = hero.querySelector('.hero-copy > p:not(.eyebrow)'), button = hero.querySelector('.hero-actions a');
+    const initialHeading = heading?.cloneNode(true), initialDescription=description?.textContent, initialButton=button?.cloneNode(true);
     const setSlide = index => {
       active = (index + slides.length) % slides.length;
+      const slide = slides[active];
+      if (heading && initialHeading) heading.replaceChildren(...(slide.dataset.headline ? [document.createTextNode(slide.dataset.headline)] : [...initialHeading.cloneNode(true).childNodes]));
+      if (description) description.textContent=slide.dataset.body || initialDescription;
+      if (button && initialButton) { button.textContent=slide.dataset.label || initialButton.textContent; button.href=slide.dataset.url || initialButton.href; }
       slides.forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === active));
     };
+    setSlide(active);
     const stop = () => { window.clearInterval(timer); timer = undefined; };
     const start = () => {
       stop();
-      if (!paused && !document.hidden) timer = window.setInterval(() => setSlide(active + 1), 6500);
+      if (slides.length > 1 && !paused && !document.hidden) timer = window.setInterval(() => setSlide(active + 1), 6500);
     };
     document.addEventListener('visibilitychange', start);
     reducedMotion.addEventListener?.('change', event => { paused = event.matches; start(); });
@@ -159,7 +171,8 @@
 
   document.querySelectorAll('[data-current-year]').forEach(node => { node.textContent = String(new Date().getFullYear()); });
   document.querySelectorAll('.footer-location').forEach(node => { node.textContent = 'Proposed headquarters: Kasese Municipality, Kasese District, Uganda'; });
-  const form = document.querySelector('[data-email-form]');
+  finishContent?.();
+  document.querySelectorAll('[data-email-form]').forEach(form => {
   if (form) form.addEventListener('submit', event => {
     event.preventDefault();
     const status = form.querySelector('[aria-live="polite"]');
@@ -168,8 +181,9 @@
     const reason = data.get('subject') || 'General enquiry';
     const subject = `Website enquiry: ${reason}`;
     const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\nReason: ${reason}\n\nMessage:\n${data.get('message')}`;
-    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent('rwedi.info@gmail.com')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(document.body.dataset.contactEmail || 'rwedi.info@gmail.com')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     if (status) status.textContent = 'Opening Gmail with your message ready. Review it and click Send.';
     window.location.href = gmailComposeUrl;
+  });
   });
 })();

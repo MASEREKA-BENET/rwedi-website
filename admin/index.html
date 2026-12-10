@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#173e34" />
+    <title>Website dashboard · RAANET</title>
+    <link rel="icon" href="../assets/raanet-logo-small.png" />
+    <link rel="stylesheet" href="admin.css" />
+    <script type="module" src="admin.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to workspace</a>
+    <div id="layout">
+      <aside>
+        <div class="identity">
+          <img src="../assets/raanet-logo-small.png" alt="" />
+          <div><strong>RAANET</strong><small>Website management</small></div>
+        </div>
+        <button id="menu" aria-expanded="false" aria-controls="sidebar">
+          Menu
+        </button>
+        <div id="sidebar">
+          <nav aria-label="Dashboard"></nav>
+          <div id="account"></div>
+        </div>
+      </aside>
+      <main id="workspace" tabindex="-1">
+        <header>
+          <span>Website workspace</span
+          ><a href="../index.html" target="_blank" rel="noopener"
+            >View website ↗</a
+          >
+        </header>
+        <div id="notice" role="status"></div>
+        <div id="view"><p>Loading workspace…</p></div>
+      </main>
+    </div>
+    <dialog id="editor">
+      <form id="edit-form">
+        <div id="edit-body"></div>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary" type="submit">Save changes</button>
+        </div>
+        <p id="form-status" role="status"></p>
+      </form>
+    </dialog>
+  </body>
+</html>

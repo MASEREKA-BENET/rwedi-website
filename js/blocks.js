@@ -1,0 +1,236 @@
+import { el, jsonFile, ordered, root, safeUrl } from "./cms.js";
+let library;
+export function templates() {
+  return (library ??= jsonFile("js/templates.json"));
+}
+function link(label, url, cls) {
+  const a = el("a", label, cls);
+  const href = safeUrl(url);
+  if (href) a.href = href;
+  return a;
+}
+function photo(url, alt) {
+  const img = el("img");
+  const src = safeUrl(url, true);
+  if (src) img.src = src;
+  img.alt = alt || "";
+  img.loading = "lazy";
+  return img;
+}
+function text(parent, value) {
+  for (const p of (value || "").split(/\n\s*\n/))
+    if (p) parent.append(el("p", p));
+}
+function build(tree, values) {
+  if (typeof tree === "string") return document.createTextNode(tree);
+  if (!Array.isArray(tree))
+    return document.createTextNode(values[tree.field] ?? "");
+  const [tag, attributes, children] = tree,
+    node = el(tag);
+  for (const [key, ref] of Object.entries(attributes)) {
+    const v = ref && typeof ref === "object" ? values[ref.field] : ref;
+    if (key === "src" || key === "href") {
+      const url = safeUrl(v, key === "src");
+      if (url) node.setAttribute(key, url);
+    } else node.setAttribute(key, v ?? "");
+  }
+  for (const child of children) node.append(build(child, values));
+  return node;
+}
+export const blockFields = {
+  rich_text: ["body"],
+  hero_simple: ["body", "image", "alt", "label", "url"],
+  image: ["image", "alt", "body"],
+  two_column: ["body", "image", "alt", "label", "url"],
+  cta_banner: ["body", "label", "url"],
+  embed: ["url"],
+  gallery: ["items"],
+  cards: ["items"],
+  button_row: ["items"],
+  faq: ["items"],
+  stats: ["items"],
+  contact_form: [],
+  contact_info: [],
+  spacer: [],
+  divider: [],
+};
+const collectionTypes = [
+  "programmes",
+  "projects",
+  "founders",
+  "partners",
+  "news",
+  "slides",
+];
+function collectionCard(row) {
+  const article = el("article", null, "info-panel");
+  if (row.data.image) article.append(photo(row.data.image, row.data.alt));
+  article.append(el("h3", row.title));
+  text(article, row.data.summary || row.data.body);
+  if (row.kind === "news")
+    article.append(
+      link(
+        "Read article",
+        new URL("p/?article=" + encodeURIComponent(row.slug), root).href,
+      ),
+    );
+  else if (row.data.url)
+    article.append(link(row.data.label || row.title, row.data.url));
+  return article;
+}
+export function renderBlock(b, rows, lib) {
+  if (b.type === "template" && lib[b.template]) {
+    const node = build(lib[b.template].tree, b.values || []);
+    syncCollections(node, rows);
+    return node;
+  }
+  const section = el("section", null, "content-section"),
+    inner = el("div", null, "content-inner");
+  section.append(inner);
+  if (b.type === "divider") {
+    inner.append(el("hr"));
+    return section;
+  }
+  if (b.type === "spacer") return section;
+  if (b.title) inner.append(el("h2", b.title, "section-heading"));
+  if (collectionTypes.includes(b.type)) {
+    if (
+      b.type === "news" &&
+      !rows.some((r) => r.kind === "flags" && r.slug === "news")
+    )
+      return document.createDocumentFragment();
+    const grid = el("div", null, "mission-grid");
+    for (const r of ordered(rows, b.type)) grid.append(collectionCard(r));
+    if (!grid.childElementCount) return document.createDocumentFragment();
+    inner.append(grid);
+    return section;
+  }
+  if (b.type === "contact_info" || b.type === "contact_form") {
+    const settings = rows.find((r) => r.kind === "settings")?.data || {};
+    if (b.type === "contact_info") {
+      text(inner, settings.address);
+      inner.append(link(settings.email, "mailto:" + settings.email));
+    } else {
+      const form = el("form", null, "contact-form");
+      form.dataset.emailForm = "";
+      for (const [key, title] of [
+        ["name", "Name"],
+        ["email", "Email address"],
+        ["message", "Message"],
+      ]) {
+        const label = el("label", title),
+          input = el(key === "message" ? "textarea" : "input");
+        input.name = key;
+        input.required = true;
+        if (key === "email") input.type = "email";
+        label.append(input);
+        form.append(label);
+      }
+      form.append(el("button", "Open email draft", "button button-green"));
+      inner.append(form);
+    }
+    return section;
+  }
+  if (b.type === "embed") {
+    try {
+      const u = new URL(b.url);
+      if (
+        u.protocol === "https:" &&
+        u.hostname === "www.youtube-nocookie.com" &&
+        /^\/embed\/[\w-]+$/.test(u.pathname)
+      ) {
+        const frame = el("iframe");
+        frame.title = b.title || "Video";
+        frame.setAttribute(
+          "sandbox",
+          "allow-scripts allow-same-origin allow-presentation",
+        );
+        frame.src = u.href;
+        inner.append(frame);
+      }
+    } catch {}
+    return section;
+  }
+  if (b.image) inner.append(photo(b.image, b.alt));
+  text(inner, b.body);
+  if (b.label && b.url)
+    inner.append(link(b.label, b.url, "button button-green"));
+  for (const item of b.items || []) {
+    if (b.type === "faq") {
+      const d = el("details");
+      d.append(el("summary", item.title));
+      text(d, item.body);
+      inner.append(d);
+    } else if (b.type === "button_row")
+      inner.append(link(item.title, item.url, "button button-green"));
+    else {
+      const card = el("article", null, "info-panel");
+      if (item.image) card.append(photo(item.image, item.alt));
+      card.append(el("h3", item.title));
+      text(card, item.body);
+      inner.append(card);
+    }
+  }
+  return section;
+}
+// Original collection layouts have several presentations (e.g. founder portraits and full biographies).
+// Use the matching original card as the presentation for each seeded record.
+function syncCollections(node, rows) {
+  const groups = [
+    ["slides", ".hero-slide"],
+    ["programmes", ".programme-card"],
+    ["programmes", ".programme-detail"],
+    ["founders", ".founder-card"],
+    ["founders", ".founder-miniatures img"],
+    ["projects", ".feature-project"],
+    ["projects", ".project-feature"],
+  ];
+  for (const [kind, selector] of groups) {
+    const originals = [...node.querySelectorAll(selector)];
+    if (!originals.length) continue;
+    const parent = originals[0].parentElement,
+      marker = document.createComment(kind);
+    parent.insertBefore(marker, originals[0]);
+    originals.forEach((n) => n.remove());
+    for (const [index, r] of ordered(rows, kind).entries()) {
+      const original = originals[r.data.templateIndex] || originals[0],
+        card = original.cloneNode(true);
+      const seed = r.data.original || {},
+        d = r.data,
+        custom = r.data.templateIndex == null;
+      const img = card.matches("img") ? card : card.querySelector("img");
+      if (img && (custom || d.image !== seed.image || d.alt !== seed.alt)) {
+        const src = safeUrl(d.image, true);
+        if (src) img.src = src;
+        else img.removeAttribute("src");
+        img.alt = d.alt || "";
+      }
+      const heading = card.querySelector("h2,h3");
+      if (heading && (custom || r.title !== seed.title))
+        heading.textContent = r.title;
+      if ((custom || d.body !== seed.body) && card.querySelector("p")) {
+        const ps = card.querySelectorAll("p");
+        const host = ps[0].parentNode;
+        const anchor = document.createComment("copy");
+        host.insertBefore(anchor, ps[0]);
+        ps.forEach((p) => p.remove());
+        const fragment = document.createDocumentFragment();
+        text(fragment, d.body);
+        anchor.replaceWith(fragment);
+      }
+      if (d.status && card.querySelector(".status-label"))
+        card.querySelector(".status-label").textContent = d.status;
+      if (selector === ".programme-card")
+        card.href = new URL("html/programmes.html#" + r.slug, root).href;
+      if (selector === ".programme-detail") card.id = r.slug;
+      if (kind === "slides") {
+        card.classList.toggle("is-active", index === 0);
+        card.dataset.headline = d.headline || "";
+        card.dataset.body = d.body || "";
+        card.dataset.label = d.label || "";
+        card.dataset.url = safeUrl(d.url);
+      }
+      marker.before(card);
+    }
+  }
+}

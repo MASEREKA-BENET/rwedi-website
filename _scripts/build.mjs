@@ -7,7 +7,7 @@ const output = join(root, 'dist');
 const staging = await mkdtemp(join(root, '.render-build-'));
 
 try {
-  for (const entry of ['index.html', 'html', 'css', 'js', 'assets', 'docs']) {
+  for (const entry of ['index.html', 'html', 'css', 'js', 'assets', 'admin', 'p', 'docs/Organisational Profile.pdf']) {
     await cp(join(root, entry), join(staging, entry), { recursive: true });
   }
   await rm(output, { recursive: true, force: true });
