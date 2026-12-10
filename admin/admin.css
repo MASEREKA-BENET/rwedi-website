@@ -471,3 +471,10 @@ iframe {
     max-width: 45%;
   }
 }
+
+.image-picker { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: .8rem; margin: .8rem 0; }
+.image-picker legend { font-weight: 600; }
+.image-picker img { max-width: 100%; width: auto; height: 96px; object-fit: contain; }
+.image-picker input[type=file] { min-width: 0; }
+.image-picker small { display: block; margin-top: .4rem; }
+.image-picker [hidden] { display: none; }

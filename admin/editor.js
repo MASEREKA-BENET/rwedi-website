@@ -8,6 +8,7 @@ const dialog = document.querySelector("#editor"),
   form = document.querySelector("#edit-form"),
   body = document.querySelector("#edit-body"),
   status = document.querySelector("#form-status");
+let uploading = false;
 let dirty = false,
   onSave;
 export function button(label, action, cls) {
@@ -24,6 +25,7 @@ export function button(label, action, cls) {
   return b;
 }
 function close() {
+  if (uploading) return;
   if (!dirty || confirm("Discard unsaved changes?")) {
     dirty = false;
     dialog.close();
@@ -45,6 +47,7 @@ form.oninput = () => {
 };
 form.onsubmit = async (e) => {
   e.preventDefault();
+  if (uploading) return;
   const submit = form.querySelector("[type=submit]");
   submit.disabled = true;
   try {
@@ -90,7 +93,77 @@ function field(parent, label, value, change, type = "text", options) {
   parent.append(wrap);
   return input;
 }
+function imageField(parent, label, current, setValue, rows) {
+  const group = el("fieldset", null, "image-picker");
+  const legend = el("legend", label);
+  const thumbnail = el("img");
+  thumbnail.alt = "Selected image";
+  const fileLabel = el("label");
+  const caption = el("span");
+  const file = el("input");
+  file.type = "file";
+  file.accept = "image/jpeg,image/png,image/webp";
+  fileLabel.append(caption, file);
+  const feedback = el("small");
+  feedback.setAttribute("role", "status");
+  const library = el("select");
+  library.setAttribute("aria-label", "Choose a saved image for " + label.toLowerCase());
+  library.append(new Option("Choose from media library?", ""));
+  for (const item of ordered(rows, "media")) {
+    if (item.data.image) library.append(new Option(item.title, item.data.image));
+  }
+  library.hidden = library.options.length < 2;
+  const remove = button("Remove image", () => update(""));
+  function display(value) {
+    const url = safeUrl(value, true);
+    thumbnail.hidden = !url;
+    if (url) thumbnail.src = url;
+    else thumbnail.removeAttribute("src");
+    caption.textContent = url ? "Replace image" : "Upload image";
+    remove.hidden = !url;
+    library.value = value || "";
+    if (library.selectedIndex < 0) library.selectedIndex = 0;
+  }
+  function update(value) {
+    setValue(value);
+    dirty = true;
+    display(value);
+    group.dispatchEvent(new Event("input", { bubbles: true }));
+    feedback.textContent = "Image selection updated. Save changes to apply it.";
+  }
+  library.onchange = () => { if (library.value) update(library.value); };
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected || uploading) return;
+    uploading = true;
+    body.inert = true;
+    const submit = form.querySelector("[type=submit]");
+    submit.disabled = true;
+    feedback.textContent = "Uploading image?";
+    try {
+      const url = await uploadImage(selected);
+      if (!safeUrl(url, true)) throw Error("The upload did not return an image.");
+      update(url);
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      file.value = "";
+      uploading = false;
+      body.inert = false;
+      submit.disabled = false;
+      file.focus();
+    }
+  };
+  group.append(legend, thumbnail, fileLabel, library, remove, feedback);
+  parent.append(group);
+  display(current);
+}
 function dataField(parent, obj, key, rows) {
+  if (["image", "logo", "og_image"].includes(key)) {
+    imageField(parent, {image:"Image", logo:"Site logo", og_image:"Social preview image"}[key],
+      obj[key], value => { obj[key] = value; }, rows);
+    return;
+  }
   const input = field(
     parent,
     key,
@@ -101,25 +174,6 @@ function dataField(parent, obj, key, rows) {
       : "text",
     key === "location" ? ["header", "footer"] : undefined,
   );
-  if (["image", "logo", "og_image"].includes(key)) {
-    const media = ordered(rows, "media");
-    if (media.length) {
-      const select = el("select");
-      select.setAttribute("aria-label", "Choose from media library");
-      select.append(new Option("Choose saved image…", ""));
-      for (const m of media) select.append(new Option(m.title, m.data.image));
-      select.onchange = () => {
-        if (select.value) {
-          input.value = select.value;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          if (!obj.alt)
-            obj.alt =
-              media.find((m) => m.data.image === select.value)?.data.alt || "";
-        }
-      };
-      parent.append(select);
-    }
-  }
   return input;
 }
 export async function editRecord(row, rows, save, isNew) {
@@ -181,31 +235,7 @@ export async function editRecord(row, rows, save, isNew) {
   }
   if (row.kind === "pages")
     field(body, "nav", draft.data.nav, (v) => (draft.data.nav = v), "checkbox");
-  if (row.kind === "media") {
-    const file = field(body, "Upload image", "", () => {}, "file");
-    file.accept = "image/png,image/jpeg,image/webp";
-    file.onchange = async () => {
-      if (!file.files.length) return;
-      const submit = form.querySelector("[type=submit]");
-      submit.disabled = true;
-      try {
-        status.textContent = "Uploading image…";
-        draft.data.image = await uploadImage(file.files[0]);
-        imageInput.value = draft.data.image;
-        dirty = true;
-        status.textContent = "Image ready. Save to add it to the library.";
-      } catch (e) {
-        status.textContent = e.message;
-      } finally {
-        submit.disabled = false;
-      }
-    };
-  }
-  let imageInput;
-  for (const key of fields[row.kind] || []) {
-    const input = dataField(body, draft.data, key, rows);
-    if (key === "image") imageInput = input;
-  }
+  for (const key of fields[row.kind] || []) dataField(body, draft.data, key, rows);
   if (row.kind === "slides") dataField(body, draft.data, "headline", rows);
   if (row.kind === "pages") blockEditor(body, draft, rows, lib);
   if (row.kind === "news") {
@@ -342,7 +372,11 @@ function blockEditor(parent, draft, rows, lib) {
         summary.textContent = v || b.type;
       });
       if (b.type === "template") {
-        for (const [j, f] of (lib[b.template]?.fields || []).entries())
+        for (const [j, f] of (lib[b.template]?.fields || []).entries()) {
+          if (f.type === "src") {
+            imageField(d, f.label, b.values[j], value => { b.values[j] = value; }, rows);
+            continue;
+          }
           field(
             d,
             f.label,
@@ -350,6 +384,7 @@ function blockEditor(parent, draft, rows, lib) {
             (v) => (b.values[j] = v),
             f.type === "text" ? "long" : "text",
           );
+        }
       } else
         for (const k of blockFields[b.type] || []) {
           if (k !== "items") {
