@@ -187,12 +187,15 @@ function imageField(parent, label, current, setValue, rows) {
   display(current);
 }
 function dataField(parent, obj, key, rows) {
-  if (["image", "logo", "og_image"].includes(key)) {
+  if (["image", "logo", "og_image", "login_image"].includes(key)) {
     imageField(
       parent,
-      { image: "Image", logo: "Site logo", og_image: "Social preview image" }[
-        key
-      ],
+      {
+        image: "Image",
+        logo: "Site logo",
+        login_image: "Sign-in photograph",
+        og_image: "Social preview image",
+      }[key],
       obj[key],
       (value) => {
         obj[key] = value;
@@ -311,7 +314,7 @@ export async function editRecord(row, rows, save, isNew) {
   onSave = async () => {
     if (draft.data.image && !draft.data.alt?.trim())
       throw Error("Add an image description before saving.");
-    for (const key of ["url", "logo", "og_image", "image"])
+    for (const key of ["url", "logo", "og_image", "image", "login_image"])
       if (draft.data[key] && !safeUrl(draft.data[key], key !== "url"))
         throw Error("Enter a valid " + key + " address.");
     for (const b of draft.data.blocks || []) {
@@ -335,6 +338,7 @@ export async function editRecord(row, rows, save, isNew) {
     }
     await save(draft);
   };
+  body.querySelector("h2").id = "editor-title";
   dialog.showModal();
   title.focus();
 }
@@ -721,6 +725,7 @@ export function editStaff(row, isNew, save) {
     }
     await save(draft);
   };
+  body.querySelector("h2").id = "editor-title";
   dialog.showModal();
   id.focus();
 }

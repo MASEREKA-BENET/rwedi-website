@@ -14,3 +14,5 @@ In **Pages**, open Home or another page and select **Show page photos**. Replace
 In **News**, enter a headline, summary and optional cover. Build the article with paragraphs, headings, quotations, lists and captioned photos. Use **Move up** and **Move down** to place a photo between paragraphs. **Article preview** uses the public article layout. Keep visibility off for a draft. To schedule, turn visibility on, set a future publication time and save.
 
 The image picker resizes photos to a maximum of 1600 pixels on the longest side and encodes JPEG before sending the file. It shows the dimensions and compressed size. The media library picker can reuse an existing upload.
+
+Administrators can replace the login screen photograph in **Site settings ? Sign-in photograph**. The **Site logo** is also used on the sign-in screen.

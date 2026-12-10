@@ -116,7 +116,7 @@ function rowView(r, all) {
   const line = el("div", null, "row"),
     info = el("div"),
     actions = el("div", null, "compact");
-  if (section === "media" && r.data.image) {
+  if (r.data?.image) {
     const src = safeUrl(r.data.image, true);
     if (src) {
       const img = el("img", null, "thumb");
@@ -212,28 +212,25 @@ function rowView(r, all) {
   return line;
 }
 function overview() {
-  heading("Website overview");
+  heading(
+    "Website overview",
+    button(
+      "Write article",
+      () => {
+        go("news");
+        return create();
+      },
+      "primary",
+    ),
+  );
   const home = state.records.find(
     (r) => r.kind === "pages" && r.slug === "home",
   );
-  const hero = el("div", null, "banner"),
-    copy = el("div");
-  copy.append(
-    el("small", "Rural Advancement Africa Network"),
-    el("h2", "Manage your website"),
+  const hero = el("section", null, "banner");
+  const copy = el("div", null, "banner-copy");
+  const heroBlock = home?.data.blocks?.find(
+    (b) => b.visible !== false && b.title,
   );
-  if (home)
-    copy.append(
-      button(
-        "Edit homepage",
-        () => {
-          go("pages");
-          return edit(home);
-        },
-        "primary",
-      ),
-    );
-  hero.append(copy);
   const cover = ordered(state.records, "slides").find(
     (slide) => slide.visible && safeUrl(slide.data.image, true),
   );
@@ -243,6 +240,25 @@ function overview() {
     img.alt = cover.data.alt || "";
     hero.append(img);
   }
+  copy.append(
+    el("small", "Homepage"),
+    el(
+      "h2",
+      cover?.data.headline || heroBlock?.title || home?.title || "RAANET",
+    ),
+  );
+  if (home)
+    copy.append(
+      button(
+        "Edit homepage",
+        () => {
+          go("pages");
+          return edit(home);
+        },
+        "hero-edit",
+      ),
+    );
+  hero.append(copy);
   view.append(hero);
   const metrics = el("div", null, "metrics");
   for (const kind of ["pages", "programmes", "news"]) {
@@ -267,11 +283,14 @@ function overview() {
     );
     panel.append(row);
   }
-  view.append(panel);
-  if (role === "admin") activity(state.activity.slice(0, 5), "Recent activity");
+  const columns = el("div", null, "overview-columns");
+  columns.append(panel);
+  if (role === "admin")
+    activity(state.activity.slice(0, 5), "Recent activity", columns);
+  view.append(columns);
 }
-function activity(rows, title) {
-  const panel = el("section", null, "panel");
+function activity(rows, title, parent = view) {
+  const panel = el("section", null, "panel activity-panel");
   panel.append(el("h2", title));
   for (const a of rows) {
     const line = el("div", null, "row"),
@@ -284,7 +303,7 @@ function activity(rows, title) {
     panel.append(line);
   }
   if (!rows.length) panel.append(el("p", "No changes recorded yet.", "empty"));
-  view.append(panel);
+  parent.append(panel);
 }
 function draw() {
   const logo = safeUrl(
@@ -296,11 +315,13 @@ function draw() {
     document.querySelector('link[rel="icon"]').href = logo;
   }
   view.replaceChildren();
-  nav
-    .querySelectorAll("button")
-    .forEach((n) =>
-      n.classList.toggle("active", n.dataset.section === section),
-    );
+  document.querySelector("#current-section").textContent = names[section];
+  nav.querySelectorAll("button").forEach((n) => {
+    const active = n.dataset.section === section;
+    n.classList.toggle("active", active);
+    if (active) n.setAttribute("aria-current", "page");
+    else n.removeAttribute("aria-current");
+  });
   if (section === "overview") {
     overview();
     return;
@@ -381,14 +402,59 @@ function draw() {
   };
   refresh();
 }
+let publicBrand;
+function authPanel() {
+  document.body.classList.add("auth-mode");
+  view.replaceChildren();
+  const box = el("section", null, "panel login");
+  const brand = el("div", null, "auth-brand");
+  const logo = el("img");
+  logo.src = new URL("assets/raanet-logo.jpeg", root).href;
+  logo.alt = "";
+  brand.append(logo, el("strong", "RAANET"));
+  view.append(brand, box);
+  if (config.dataApiUrl) {
+    publicBrand ??= api("rpc/cms_published", {
+      method: "POST",
+      body: {},
+      signal: AbortSignal.timeout(3000),
+    })
+      .then(
+        (snapshot) =>
+          snapshot.records.find((row) => row.kind === "settings")?.data,
+      )
+      .catch(() => null);
+    publicBrand.then((settings) => {
+      if (!box.isConnected || !settings) return;
+      const photo = safeUrl(settings.login_image, true);
+      const mark = safeUrl(settings.logo, true);
+      if (photo) document.querySelector("#auth-photo img").src = photo;
+      if (mark) logo.src = mark;
+    });
+  }
+  return box;
+}
+function passwordControl(input) {
+  const wrap = el("div", null, "password-control");
+  const toggle = button("Show", () => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    toggle.textContent = show ? "Hide" : "Show";
+    toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+  toggle.setAttribute("aria-label", "Show password");
+  wrap.append(input, toggle);
+  return wrap;
+}
 async function login(msg = "") {
   state = null;
   nav.replaceChildren();
   account.replaceChildren();
-  view.replaceChildren();
-  const box = el("section", null, "panel login");
-  view.append(box);
-  box.append(el("h1", "Staff sign in"));
+  const box = authPanel();
+  box.append(
+    el("h1", "Staff sign in"),
+    el("p", "Access the RAANET publishing workspace.", "auth-description"),
+  );
   notify(msg);
   if (config.authUrl && config.dataApiUrl) {
     const f = el("form"),
@@ -402,9 +468,15 @@ async function login(msg = "") {
     password.autocomplete = "current-password";
     const add = (text, input) => {
       const label = el("label", text);
-      label.append(input);
-      f.append(label);
+      input.id = "staff-" + input.name;
+      label.htmlFor = input.id;
+      f.append(
+        label,
+        input.type === "password" ? passwordControl(input) : input,
+      );
     };
+    email.name = "email";
+    password.name = "password";
     add("Email address", email);
     add("Password", password);
     const submit = el("button", "Sign in", "primary");
@@ -458,6 +530,7 @@ async function login(msg = "") {
           el("h1", "Set password"),
           el("p", "Enter the code sent to " + address + "."),
           recovery,
+          button("Back to sign in", () => login(), "text-action"),
         );
         recovery.onsubmit = async (e) => {
           e.preventDefault();
@@ -493,7 +566,7 @@ async function start() {
     const token = new URLSearchParams(location.search).get("token");
     if (token) {
       view.replaceChildren();
-      const box = el("div", null, "panel login"),
+      const box = authPanel(),
         label = el("label", "New password"),
         input = el("input");
       input.type = "password";
@@ -518,11 +591,11 @@ async function start() {
           "primary",
         ),
       );
-      view.append(box);
       return;
     }
     if (!(await connect())) return login();
     state = await read();
+    document.body.classList.remove("auth-mode");
     nav.replaceChildren();
     notify(demo ? "Local preview · Changes are saved in this browser." : "");
     for (const [label, items] of groups) {

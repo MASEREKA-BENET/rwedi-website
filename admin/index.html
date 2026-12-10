@@ -6,17 +6,27 @@
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#173e34" />
     <title>Website dashboard · RAANET</title>
-    <link rel="icon" href="../assets/raanet-logo-small.png" />
+    <link rel="icon" href="../assets/raanet-logo.jpeg" />
     <link rel="stylesheet" href="admin.css" />
     <script type="module" src="admin.js"></script>
-  <link rel="stylesheet" href="../css/article.css">
-</head>
-  <body>
+    <link rel="stylesheet" href="../css/article.css" />
+  </head>
+  <body class="auth-mode">
     <a class="skip" href="#workspace">Skip to workspace</a>
     <div id="layout">
+      <section id="auth-photo" aria-label="Rural Advancement Africa Network">
+        <img
+          src="../assets/kithoma-youth-led-climate-smart-farming.jpeg"
+          alt=""
+        />
+        <div class="photo-credit">
+          <span>Kasese District, Uganda</span>
+          <p>Rural Advancement <br />Africa Network</p>
+        </div>
+      </section>
       <aside>
         <div class="identity">
-          <img src="../assets/raanet-logo-small.png" alt="" />
+          <img src="../assets/raanet-logo.jpeg" alt="" />
           <div><strong>RAANET</strong><small>Website management</small></div>
         </div>
         <button id="menu" aria-expanded="false" aria-controls="sidebar">
@@ -29,7 +39,9 @@
       </aside>
       <main id="workspace" tabindex="-1">
         <header>
-          <span>Website workspace</span
+          <span class="breadcrumb"
+            >Workspace <i aria-hidden="true">/</i>
+            <b id="current-section">Overview</b></span
           ><a href="../index.html" target="_blank" rel="noopener"
             >View website ↗</a
           >
@@ -38,7 +50,7 @@
         <div id="view"><p>Loading workspace…</p></div>
       </main>
     </div>
-    <dialog id="editor">
+    <dialog id="editor" aria-labelledby="editor-title">
       <form id="edit-form">
         <div id="edit-body"></div>
         <div class="actions">

@@ -31,6 +31,7 @@ export const fields = {
   settings: [
     "name",
     "logo",
+    "login_image",
     "email",
     "phone",
     "whatsapp",
