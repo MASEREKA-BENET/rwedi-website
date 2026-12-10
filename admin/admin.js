@@ -233,10 +233,16 @@ function overview() {
         "primary",
       ),
     );
-  const img = el("img");
-  img.src = new URL("assets/kasese-farmers-planting.jpg", root);
-  img.alt = "Farmers planting in Kasese";
-  hero.append(copy, img);
+  hero.append(copy);
+  const cover = ordered(state.records, "slides").find(
+    (slide) => slide.visible && safeUrl(slide.data.image, true),
+  );
+  if (cover) {
+    const img = el("img");
+    img.src = safeUrl(cover.data.image, true);
+    img.alt = cover.data.alt || "";
+    hero.append(img);
+  }
   view.append(hero);
   const metrics = el("div", null, "metrics");
   for (const kind of ["pages", "programmes", "news"]) {
@@ -281,6 +287,14 @@ function activity(rows, title) {
   view.append(panel);
 }
 function draw() {
+  const logo = safeUrl(
+    state.records.find((r) => r.kind === "settings")?.data.logo,
+    true,
+  );
+  if (logo) {
+    document.querySelector(".identity img").src = logo;
+    document.querySelector('link[rel="icon"]').href = logo;
+  }
   view.replaceChildren();
   nav
     .querySelectorAll("button")

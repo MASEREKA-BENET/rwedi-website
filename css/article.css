@@ -1,0 +1,54 @@
+.cms-article {
+  box-sizing: border-box;
+  max-width: 48rem;
+  margin: auto;
+  padding: clamp(1.2rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem);
+  color: #21392c;
+  overflow-wrap: anywhere;
+}
+.cms-article h1,
+.cms-article h2 {
+  font-family: Georgia, serif;
+  line-height: 1.15;
+  margin: 0 0 1rem;
+}
+.cms-article h1 {
+  font-size: clamp(2rem, 5vw, 3.7rem);
+}
+.cms-article h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  margin-top: 1.6rem;
+}
+.cms-article p,
+.cms-article li {
+  font-size: 1.06rem;
+  line-height: 1.75;
+  margin: 0.85rem 0;
+}
+.cms-article .article-intro {
+  font-size: 1.2rem;
+  color: #52695a;
+}
+.cms-article img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 1.4rem auto 0.6rem;
+  border-radius: 0.5rem;
+}
+.cms-article figure {
+  margin: 1.6rem 0;
+}
+.cms-article figcaption {
+  color: #52695a;
+  font-size: 0.9rem;
+}
+.cms-article blockquote {
+  margin: 1.4rem 0;
+  border-left: 3px solid #528664;
+  padding: 0.4rem 1rem;
+  font:
+    italic 1.3rem/1.6 Georgia,
+    serif;
+}

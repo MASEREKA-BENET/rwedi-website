@@ -11,7 +11,7 @@
   const siteHref = href => inHtmlDirectory
     ? (href.startsWith('index.html') ? `../${href}` : href)
     : (href.startsWith('index.html') ? href : `html/${href}`);
-  const assetSrc = src => `${inHtmlDirectory ? '../' : ''}${src}`;
+  const assetSrc = src => new URL(src, new URL(inHtmlDirectory ? '../' : './', location.href)).href;
   const groups = [
     { title: 'Home', href: 'index.html' },
     { title: 'About Us', href: 'about.html', items: [['Organisation Overview', 'about.html#overview'], ['Mission and Vision', 'about.html#mission-vision'], ['Our Founders', 'about.html#founders'], ['Governance', 'about.html#governance']] },
@@ -89,31 +89,7 @@
   }
 
   const pageHero = document.querySelector('.page-hero');
-  const pageBackgrounds = {
-    'about.html': [
-      { label: 'Community planting', src: 'assets/programme-environment.jpeg' },
-      { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
-      { label: 'Community farming', src: 'assets/kasese-farmers-planting.jpg' }
-    ],
-    'programmes.html': [
-      { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
-      { label: 'Youth', src: 'assets/programme-youth.jpeg' },
-      { label: 'Education', src: 'assets/programme-education.jpeg' },
-      { label: 'Environment', src: 'assets/programme-environment.jpeg' }
-    ],
-    'projects.html': [
-      { label: 'Proposed pilot', src: 'assets/kithoma-youth-led-climate-smart-farming.jpeg' },
-      { label: 'Agriculture', src: 'assets/programme-agriculture.jpeg' },
-      { label: 'Community', src: 'assets/kasese-farmers-planting.jpg' }
-    ],
-    'contact.html': [
-      { label: 'Community', src: 'assets/kasese-farmers-planting.jpg' },
-      { label: 'Youth', src: 'assets/programme-youth.jpeg' },
-      { label: 'Education', src: 'assets/programme-education.jpeg' },
-      { label: 'Environment', src: 'assets/programme-environment.jpeg' }
-    ]
-  };
-  const backgrounds = pageBackgrounds[current];
+  const backgrounds = JSON.parse(pageHero?.dataset.backgrounds || '[]');
   if (pageHero && backgrounds?.length) {
     const backdrop = document.createElement('div');
     backdrop.className = 'page-hero-background';

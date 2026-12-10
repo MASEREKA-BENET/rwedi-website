@@ -6,3 +6,11 @@
 4. Use **Programmes**, **Projects**, **Founders**, **Hero slides**, **Partners** and **News** to manage reusable items. Page collection blocks display the corresponding published records. The arrow controls adjust their order.
 5. In any image field, choose **Upload image** or **Replace image** and select a JPEG, PNG or WebP from your device. Check the thumbnail, enter the image description where prompted and save. Use **Media library** to upload images you want to reuse across records. Existing library images are available in the picker.
 6. Administrators manage organisation details, visibility flags, custom navigation links and staff access. The activity log shows database changes. The contact form opens an email draft for the visitor to review and send.
+
+## Photos and article writing
+
+In **Pages**, open Home or another page and select **Show page photos**. Replace a photo in its section, then save. A photo replaced on a page takes precedence for that placement. Edit the corresponding founder, programme, project or slide to change the shared photo in other placements. For a page header, open **Background photos** to replace, add, label or reorder its choices. Site settings controls the public logo and browser icon.
+
+In **News**, enter a headline, summary and optional cover. Build the article with paragraphs, headings, quotations, lists and captioned photos. Use **Move up** and **Move down** to place a photo between paragraphs. **Article preview** uses the public article layout. Keep visibility off for a draft. To schedule, turn visibility on, set a future publication time and save.
+
+The image picker resizes photos to a maximum of 1600 pixels on the longest side and encodes JPEG before sending the file. It shows the dimensions and compressed size. The media library picker can reuse an existing upload.

@@ -430,6 +430,7 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 
 | Date | Change | Reason | By |
 |---|---|---|---|
+| 2026-12-10 | Added per-page background management, direct compressed image replacement, and structured article composition with shared preview and public rendering | Staff can update individual placements and write illustrated stories from the dashboard | Codex |
 | 2026-12-10 | Implemented a six-page CMS checkpoint and provisioned the development backend; see Section 14 for verified scope | Reconcile the original proposal with the repository and record live release checks | Codex |
 | 2026-12-10 | Added page/block system so whole pages and content can be created and managed from the dashboard (Section 5A, Phase 4B, optional Phase 7) | Owner requires entire-site management, not just fixed sections | Owner + Claude |
 | 2026-12-10 | Initial design. Chose Neon (Postgres, Auth, Data API, Object Storage, Functions) over Supabase | Owner preference; Neon now provides auth and storage | Owner + Claude |

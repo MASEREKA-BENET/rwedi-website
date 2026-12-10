@@ -21,7 +21,31 @@ function text(parent, value) {
   for (const p of (value || "").split(/\n\s*\n/))
     if (p) parent.append(el("p", p));
 }
-function build(tree, values) {
+export function renderArticle(row) {
+  const article = el("article", null, "cms-article");
+  const data = row.data;
+  article.append(el("h1", row.title || "Untitled article"));
+  if (data.summary) article.append(el("p", data.summary, "article-intro"));
+  if (data.image) article.append(photo(data.image, data.alt));
+  const parts = data.story ?? [{ type: "paragraph", body: data.body }];
+  for (const part of parts) {
+    if (part.type === "image" && part.image) {
+      const figure = el("figure");
+      figure.append(photo(part.image, part.alt));
+      if (part.caption) figure.append(el("figcaption", part.caption));
+      article.append(figure);
+    } else if (part.type === "heading") article.append(el("h2", part.body));
+    else if (part.type === "quote") article.append(el("blockquote", part.body));
+    else if (part.type === "list") {
+      const list = el("ul");
+      for (const line of (part.body || "").split("\n").filter((s) => s.trim()))
+        list.append(el("li", line));
+      article.append(list);
+    } else if (part.type === "paragraph") text(article, part.body);
+  }
+  return article;
+}
+function build(tree, values, defaults) {
   if (typeof tree === "string") return document.createTextNode(tree);
   if (!Array.isArray(tree))
     return document.createTextNode(values[tree.field] ?? "");
@@ -29,12 +53,14 @@ function build(tree, values) {
     node = el(tag);
   for (const [key, ref] of Object.entries(attributes)) {
     const v = ref && typeof ref === "object" ? values[ref.field] : ref;
+    if (tag === "img" && key === "src" && v !== defaults[ref.field]?.value)
+      node.dataset.pageImage = "true";
     if (key === "src" || key === "href") {
       const url = safeUrl(v, key === "src");
       if (url) node.setAttribute(key, url);
     } else node.setAttribute(key, v ?? "");
   }
-  for (const child of children) node.append(build(child, values));
+  for (const child of children) node.append(build(child, values, defaults));
   return node;
 }
 export const blockFields = {
@@ -80,7 +106,17 @@ function collectionCard(row) {
 }
 export function renderBlock(b, rows, lib) {
   if (b.type === "template" && lib[b.template]) {
-    const node = build(lib[b.template].tree, b.values || []);
+    const template = lib[b.template];
+    const node = build(template.tree, b.values || [], template.fields);
+    if (b.backgrounds)
+      node.dataset.backgrounds = JSON.stringify(
+        b.backgrounds
+          .filter((item) => safeUrl(item.src, true))
+          .map((item) => ({
+            label: item.label || "Background",
+            src: safeUrl(item.src, true),
+          })),
+      );
     syncCollections(node, rows);
     return node;
   }
@@ -199,7 +235,11 @@ function syncCollections(node, rows) {
         d = r.data,
         custom = r.data.templateIndex == null;
       const img = card.matches("img") ? card : card.querySelector("img");
-      if (img && (custom || d.image !== seed.image || d.alt !== seed.alt)) {
+      if (
+        img &&
+        (custom || !img.dataset.pageImage) &&
+        (custom || d.image !== seed.image || d.alt !== seed.alt)
+      ) {
         const src = safeUrl(d.image, true);
         if (src) img.src = src;
         else img.removeAttribute("src");

@@ -1,5 +1,10 @@
 import { blockTypes, el, fields, ordered, root, safeUrl } from "../js/cms.js";
-import { blockFields, renderBlock, templates } from "../js/blocks.js";
+import {
+  blockFields,
+  renderArticle,
+  renderBlock,
+  templates,
+} from "../js/blocks.js";
 import { demo, role } from "./store.js";
 import { staffToken } from "../js/cms.js";
 import { config } from "../js/config.js";
@@ -89,6 +94,8 @@ function field(parent, label, value, change, type = "text", options) {
     change(type === "checkbox" ? input.checked : input.value);
     dirty = true;
   };
+  if (label === "alt" || label === "Image description")
+    wrap.className = "image-description";
   wrap.append(input);
   parent.append(wrap);
   return input;
@@ -107,10 +114,14 @@ function imageField(parent, label, current, setValue, rows) {
   const feedback = el("small");
   feedback.setAttribute("role", "status");
   const library = el("select");
-  library.setAttribute("aria-label", "Choose a saved image for " + label.toLowerCase());
-  library.append(new Option("Choose from media library?", ""));
+  library.setAttribute(
+    "aria-label",
+    "Choose a saved image for " + label.toLowerCase(),
+  );
+  library.append(new Option("Choose from media library", ""));
   for (const item of ordered(rows, "media")) {
-    if (item.data.image) library.append(new Option(item.title, item.data.image));
+    if (item.data.image)
+      library.append(new Option(item.title, item.data.image));
   }
   library.hidden = library.options.length < 2;
   const remove = button("Remove image", () => update(""));
@@ -131,7 +142,9 @@ function imageField(parent, label, current, setValue, rows) {
     group.dispatchEvent(new Event("input", { bubbles: true }));
     feedback.textContent = "Image selection updated. Save changes to apply it.";
   }
-  library.onchange = () => { if (library.value) update(library.value); };
+  library.onchange = () => {
+    if (library.value) update(library.value);
+  };
   file.onchange = async () => {
     const selected = file.files[0];
     if (!selected || uploading) return;
@@ -139,11 +152,22 @@ function imageField(parent, label, current, setValue, rows) {
     body.inert = true;
     const submit = form.querySelector("[type=submit]");
     submit.disabled = true;
-    feedback.textContent = "Uploading image?";
+    feedback.textContent = "Compressing image...";
     try {
-      const url = await uploadImage(selected);
-      if (!safeUrl(url, true)) throw Error("The upload did not return an image.");
+      let dimensions;
+      const url = await uploadImage(selected, ({ width, height, bytes }) => {
+        dimensions =
+          width + " x " + height + " px, " + Math.ceil(bytes / 1024) + " KB";
+        feedback.textContent =
+          "Uploading compressed image (" + dimensions + ")...";
+      });
+      if (!safeUrl(url, true))
+        throw Error("The upload did not return an image.");
       update(url);
+      feedback.textContent =
+        "Image selection updated. " +
+        dimensions +
+        ". Save changes to apply it.";
     } catch (error) {
       feedback.textContent = error.message;
     } finally {
@@ -154,14 +178,27 @@ function imageField(parent, label, current, setValue, rows) {
       file.focus();
     }
   };
-  group.append(legend, thumbnail, fileLabel, library, remove, feedback);
+  const hint = el(
+    "small",
+    "JPEG, PNG or WebP. Photos are resized and compressed before upload.",
+  );
+  group.append(legend, thumbnail, fileLabel, hint, library, remove, feedback);
   parent.append(group);
   display(current);
 }
 function dataField(parent, obj, key, rows) {
   if (["image", "logo", "og_image"].includes(key)) {
-    imageField(parent, {image:"Image", logo:"Site logo", og_image:"Social preview image"}[key],
-      obj[key], value => { obj[key] = value; }, rows);
+    imageField(
+      parent,
+      { image: "Image", logo: "Site logo", og_image: "Social preview image" }[
+        key
+      ],
+      obj[key],
+      (value) => {
+        obj[key] = value;
+      },
+      rows,
+    );
     return;
   }
   const input = field(
@@ -184,8 +221,12 @@ export async function editRecord(row, rows, save, isNew) {
   body.replaceChildren(
     el(
       "h2",
-      (isNew ? "Create " : "Edit ") +
-        (row.kind === "pages" ? "page" : row.title || "item"),
+      row.kind === "news"
+        ? isNew
+          ? "Write article"
+          : "Edit article"
+        : (isNew ? "Create " : "Edit ") +
+            (row.kind === "pages" ? "page" : row.title || "item"),
     ),
   );
   const title = field(body, "Title", draft.title, (v) => (draft.title = v));
@@ -211,10 +252,27 @@ export async function editRecord(row, rows, save, isNew) {
       }
     });
   }
+  const publishing =
+    row.kind === "news" ? el("details", null, "publishing-options") : body;
+  if (row.kind === "news") {
+    const summary = el("summary");
+    const updateState = () => {
+      const state = !draft.visible
+        ? "Draft"
+        : draft.publish_at && Date.parse(draft.publish_at) > Date.now()
+          ? "Scheduled"
+          : "Published";
+      summary.textContent = "Publication settings - " + state;
+    };
+    publishing.append(summary);
+    publishing.addEventListener("input", updateState);
+    updateState();
+    body.append(publishing);
+  }
   if (row.kind !== "settings")
     field(
-      body,
-      "Visible",
+      publishing,
+      row.kind === "news" ? "Publish article" : "Visible",
       draft.visible,
       (v) => (draft.visible = v),
       "checkbox",
@@ -222,7 +280,7 @@ export async function editRecord(row, rows, save, isNew) {
   if (["pages", "news"].includes(row.kind)) {
     const date = row.publish_at ? new Date(row.publish_at) : null;
     field(
-      body,
+      publishing,
       "publish_at",
       date
         ? new Date(date - date.getTimezoneOffset() * 60000)
@@ -235,26 +293,21 @@ export async function editRecord(row, rows, save, isNew) {
   }
   if (row.kind === "pages")
     field(body, "nav", draft.data.nav, (v) => (draft.data.nav = v), "checkbox");
-  for (const key of fields[row.kind] || []) dataField(body, draft.data, key, rows);
+  for (const key of fields[row.kind] || []) {
+    if (row.kind === "news" && key === "body") continue;
+    if (row.kind === "news" && key === "image")
+      imageField(
+        body,
+        "Cover photo",
+        draft.data.image,
+        (v) => (draft.data.image = v),
+        rows,
+      );
+    else dataField(body, draft.data, key, rows);
+  }
   if (row.kind === "slides") dataField(body, draft.data, "headline", rows);
   if (row.kind === "pages") blockEditor(body, draft, rows, lib);
-  if (row.kind === "news") {
-    const details = el("details");
-    details.append(el("summary", "Article preview"));
-    const out = el("div");
-    details.append(out);
-    details.ontoggle = () => {
-      if (details.open)
-        out.replaceChildren(
-          renderBlock(
-            { type: "hero_simple", title: draft.title, ...draft.data },
-            rows,
-            lib,
-          ),
-        );
-    };
-    body.append(details);
-  }
+  if (row.kind === "news") articleEditor(body, draft, rows);
   onSave = async () => {
     if (draft.data.image && !draft.data.alt?.trim())
       throw Error("Add an image description before saving.");
@@ -268,10 +321,166 @@ export async function editRecord(row, rows, save, isNew) {
         if (item.image && !item.alt?.trim())
           throw Error("Add descriptions for gallery images.");
     }
+    if (row.kind === "news") {
+      for (const part of draft.data.story) {
+        if (part.type === "image" && (!part.image || !part.alt?.trim()))
+          throw Error(
+            "Choose a photo and add its image description, or remove the photo section.",
+          );
+      }
+      draft.data.body = draft.data.story
+        .filter((p) => p.type !== "image")
+        .map((p) => p.body || "")
+        .join("\n\n");
+    }
     await save(draft);
   };
   dialog.showModal();
   title.focus();
+}
+function orderedEditor(parent, items, drawItem, createActions) {
+  const list = el("div", null, "editor-sections");
+  const tools = el("div", null, "compact");
+  function changed(focusIndex) {
+    dirty = true;
+    draw();
+    list.dispatchEvent(new Event("input", { bubbles: true }));
+    list.children[focusIndex]?.querySelector("textarea,input,button")?.focus();
+  }
+  function draw() {
+    list.replaceChildren();
+    items.forEach((item, index) => {
+      const card = el("fieldset", null, "composition-card");
+      drawItem(card, item, index);
+      const controls = el("div", null, "compact");
+      for (const [label, direction] of [
+        ["Move up", -1],
+        ["Move down", 1],
+      ]) {
+        const destination = index + direction;
+        const move = button(label, () => {
+          items.splice(destination, 0, items.splice(index, 1)[0]);
+          changed(destination);
+        });
+        move.disabled = destination < 0 || destination >= items.length;
+        controls.append(move);
+      }
+      controls.append(
+        button("Remove section", () => {
+          if (confirm("Remove this section?")) {
+            items.splice(index, 1);
+            changed(Math.max(index - 1, 0));
+          }
+        }),
+      );
+      card.append(controls);
+      list.append(card);
+    });
+  }
+  for (const [label, make] of createActions)
+    tools.append(
+      button(label, () => {
+        items.push(make());
+        changed(items.length - 1);
+      }),
+    );
+  parent.append(list, tools);
+  draw();
+}
+function articleEditor(parent, draft, rows) {
+  const story = (draft.data.story ??= [
+    { type: "paragraph", body: draft.data.body || "" },
+  ]);
+  const labels = {
+    paragraph: "Paragraph",
+    heading: "Heading",
+    quote: "Quotation",
+    list: "Bulleted list",
+    image: "Photo",
+  };
+  parent.append(el("h3", "Article body"));
+  orderedEditor(
+    parent,
+    story,
+    (card, part, index) => {
+      card.append(el("legend", index + 1 + ". " + labels[part.type]));
+      if (part.type === "image") {
+        imageField(
+          card,
+          "Article photo",
+          part.image,
+          (v) => (part.image = v),
+          rows,
+        );
+        dataField(card, part, "alt", rows);
+        dataField(card, part, "caption", rows);
+      } else
+        field(
+          card,
+          part.type === "list"
+            ? "List items (one per line)"
+            : labels[part.type],
+          part.body,
+          (v) => (part.body = v),
+          part.type === "heading" ? "text" : "long",
+        );
+    },
+    Object.entries(labels).map(([type, label]) => [
+      "Add " + label.toLowerCase(),
+      () => ({ type, body: "" }),
+    ]),
+  );
+  const preview = el("details", null, "story-preview");
+  const out = el("div");
+  preview.append(el("summary", "Article preview"), out);
+  const count = el("small", null, "story-word-count");
+  const refresh = () => {
+    const words = story
+      .map((part) => part.body || "")
+      .join(" ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    count.textContent = words + " " + (words === 1 ? "word" : "words");
+    if (preview.open) out.replaceChildren(renderArticle(draft));
+  };
+  refresh();
+  preview.ontoggle = refresh;
+  parent.addEventListener("input", refresh);
+  dialog.addEventListener(
+    "close",
+    () => parent.removeEventListener("input", refresh),
+    { once: true },
+  );
+  parent.append(count, preview);
+}
+function backgroundEditor(parent, block, template, rows) {
+  if (!template.tree[1].class?.split(" ").includes("page-hero")) return;
+  const panel = el("details", null, "background-editor");
+  panel.append(el("summary", "Background photos"));
+  const items =
+    block.backgrounds ??
+    JSON.parse(template.tree[1]["data-backgrounds"] || "[]");
+  panel.addEventListener("input", () => {
+    block.backgrounds = items;
+  });
+  orderedEditor(
+    panel,
+    items,
+    (card, item, index) => {
+      card.append(el("legend", "Background " + (index + 1)));
+      imageField(
+        card,
+        "Background photo",
+        item.src,
+        (v) => (item.src = v),
+        rows,
+      );
+      field(card, "Photo label", item.label, (v) => (item.label = v));
+    },
+    [["Add background photo", () => ({ label: "", src: "" })]],
+  );
+  parent.append(panel);
 }
 function blockEditor(parent, draft, rows, lib) {
   const blocks = (draft.data.blocks ??= []),
@@ -323,7 +532,22 @@ function blockEditor(parent, draft, rows, lib) {
       }
     }),
   );
+  const photoToggle = button("Show page photos", () => {
+    const active = photoToggle.getAttribute("aria-pressed") !== "true";
+    photoToggle.setAttribute("aria-pressed", String(active));
+    photoToggle.textContent = active ? "Show all blocks" : "Show page photos";
+    list.classList.toggle("photos-only", active);
+    for (const panel of list.children) {
+      panel.hidden =
+        active && !panel.querySelector(".image-picker, .background-editor");
+      panel.open = active && !panel.hidden;
+    }
+  });
+  photoToggle.setAttribute("aria-pressed", "false");
   const draw = () => {
+    photoToggle.setAttribute("aria-pressed", "false");
+    photoToggle.textContent = "Show page photos";
+    list.classList.remove("photos-only");
     list.replaceChildren();
     blocks.forEach((b, i) => {
       const d = el("details"),
@@ -371,10 +595,19 @@ function blockEditor(parent, draft, rows, lib) {
         b.title = v;
         summary.textContent = v || b.type;
       });
-      if (b.type === "template") {
+      if (b.type === "template" && lib[b.template]) {
+        backgroundEditor(d, b, lib[b.template], rows);
         for (const [j, f] of (lib[b.template]?.fields || []).entries()) {
           if (f.type === "src") {
-            imageField(d, f.label, b.values[j], value => { b.values[j] = value; }, rows);
+            imageField(
+              d,
+              f.label,
+              b.values[j],
+              (value) => {
+                b.values[j] = value;
+              },
+              rows,
+            );
             continue;
           }
           field(
@@ -440,7 +673,7 @@ function blockEditor(parent, draft, rows, lib) {
     if (details.open) refreshPreview();
   };
   preview.onload = refreshPreview;
-  parent.append(el("h3", "Page blocks"), list, controls, details);
+  parent.append(el("h3", "Page blocks"), photoToggle, list, controls, details);
   list.oninput = () => {
     if (details.open) refreshPreview();
   };

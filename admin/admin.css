@@ -478,3 +478,17 @@ iframe {
 .image-picker input[type=file] { min-width: 0; }
 .image-picker small { display: block; margin-top: .4rem; }
 .image-picker [hidden] { display: none; }
+
+.composition-card { min-width: 0; padding: 1rem; margin: .8rem 0; border: 1px solid var(--line); border-radius: .6rem; background: #f8faf6; }
+.composition-card legend { font-weight: 650; color: var(--green); }
+.composition-card textarea { min-height: 7rem; }
+.composition-card .compact { justify-content: flex-end; }
+.image-picker img { width: auto; max-width: 100%; height: auto; max-height: 155px; border-radius: .45rem; }
+.image-picker input::file-selector-button { color: var(--green); background: #eef4eb; border: 1px solid var(--line); border-radius: .35rem; padding: .5rem .7rem; margin-right: .6rem; cursor: pointer; }
+.photos-only > details > label:not(.image-description), .photos-only > details > .compact { display:none; }
+#edit-form > .actions { position: sticky; bottom: -.1rem; padding: .75rem 0; background: white; border-top: 1px solid var(--line); justify-content: flex-end; z-index: 1; }
+.story-preview[open] { background: white; }
+
+.story-word-count { display:block; margin:.5rem 0; color:#53675b; }
+.publishing-options summary { color:var(--green); }
+.image-picker:focus-within { border-color:#61876d; }

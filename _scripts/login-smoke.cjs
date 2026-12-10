@@ -19,6 +19,7 @@ const path = require("node:path");
     await page.route("**/js/config.js", route => route.fulfill({contentType:"application/javascript",body:"export const config={authUrl:location.origin+'/auth',dataApiUrl:location.origin+'/data',uploadUrl:location.origin+'/upload'}"}));
     await page.route("**/auth/**", async route => {
       const pathname = new URL(route.request().url()).pathname;
+      if (pathname === "/auth/token/anonymous") return route.fulfill({json:{token,expires_at:Math.floor(Date.now()/1000)+600}});
       if (pathname === "/auth/sign-in/email") signedIn = true;
       if (pathname === "/auth/sign-out") signedIn = false;
       await route.fulfill({json:signedIn ? session : null});
@@ -36,6 +37,7 @@ const path = require("node:path");
     });
     await page.route("**/data/**", async route => {
       assert.equal(route.request().headers().authorization, "Bearer " + token);
+      if (route.request().url().includes("/rpc/cms_published")) return route.fulfill({json:{records:records.filter(r=>r.visible),redirects:{}}});
       const check = route.request().url().includes("/rpc/cms_role");
       if (check) roleChecks++;
       const req = route.request();
@@ -69,12 +71,43 @@ const path = require("node:path");
       await dialog.getByText("Image selection updated.",{exact:false}).waitFor();
       assert.equal(await dialog.locator(".image-picker img").getAttribute("src"),uploadedUrl);
       await dialog.getByLabel("Image description").fill("Community photograph");
+      if (section === "News") {
+        await dialog.locator(".publishing-options summary").click();
+        await dialog.getByLabel("Publish article").check();
+        await dialog.getByLabel("Paragraph",{exact:true}).fill("Reporting from the field.");
+        await dialog.getByRole("button",{name:"Add photo",exact:true}).click();
+        const photo = dialog.locator(".composition-card").last();
+        await photo.locator("input[type=file]").setInputFiles(path.join(__dirname,"../assets/kasese-farmers-planting.jpg"));
+        await photo.getByText("Image selection updated.",{exact:false}).waitFor();
+        await photo.getByLabel("Image description").fill("Farmers in a field");
+        await photo.getByLabel("Caption").fill("Kasese field visit");
+        await dialog.getByText("Article preview",{exact:true}).click();
+        await dialog.locator("figcaption").getByText("Kasese field visit").waitFor();
+      }
       await dialog.getByRole("button",{name:"Save changes"}).click();
       await dialog.waitFor({state:"hidden"});
       assert.equal(records.find(r=>r.title===title).data.image,uploadedUrl);
     }
-    assert.equal(uploads,2);
-    console.log("Passed password sign-in, staff authorization session restoration, article upload and founder replacement.");
+    await page.locator("nav").getByRole("button",{name:"Pages",exact:true}).click();
+    for (const name of ["Home","About Us"]) {
+      await page.locator(".row").filter({has:page.getByText(name,{exact:true})}).getByRole("button",{name:"Edit",exact:true}).click();
+      await dialog.getByRole("button",{name:"Show page photos"}).click();
+      if (name === "About Us") await dialog.locator(".background-editor summary").first().click();
+      const picker = name === "Home" ? dialog.locator(".photos-only .image-picker:visible").first() : dialog.locator(".background-editor .image-picker").first();
+      await picker.locator("input[type=file]").setInputFiles(path.join(__dirname,"../assets/raanet-logo-small.png"));
+      await picker.getByText("Image selection updated.",{exact:false}).waitFor();
+      await dialog.getByRole("button",{name:"Save changes"}).click();
+      await dialog.waitFor({state:"hidden"});
+    }
+    assert.equal(uploads,5);
+    await page.goto(base+"/rwedi-website/p/?article=workshop");
+    await page.getByRole("heading",{name:"Workshop",level:1}).waitFor();
+    assert.equal(await page.locator(".cms-article figure img").getAttribute("alt"),"Farmers in a field");
+    await page.goto(base+"/rwedi-website/index.html");
+    await page.waitForFunction(expected => document.querySelector(".hero-slide img")?.src===expected,uploadedUrl);
+    await page.goto(base+"/rwedi-website/html/about.html");
+    await page.waitForFunction(expected => document.querySelector(".page-hero-photo")?.src===expected,uploadedUrl);
+    console.log("Passed sign-in, article composition and public rendering, founder replacement, homepage and background uploads.");
   } finally {
     await browser?.close();
     server.close();

@@ -11,7 +11,7 @@ import {
   root,
   safeUrl,
 } from "./cms.js";
-import { renderBlock, templates } from "./blocks.js";
+import { renderArticle, renderBlock, templates } from "./blocks.js";
 
 export async function loadContent() {
   const local = preview && localStorage.getItem(localKey);
@@ -52,13 +52,7 @@ export async function loadContent() {
     rows.some((r) => r.kind === "flags" && r.slug === "news") &&
     rows.find((r) => r.kind === "news" && r.slug === article);
   if (story) {
-    main.replaceChildren(
-      renderBlock(
-        { type: "hero_simple", title: story.title, ...story.data },
-        rows,
-        lib,
-      ),
-    );
+    main.replaceChildren(renderArticle(story));
   } else if (page) {
     const fragment = document.createDocumentFragment();
     for (const block of page.data.blocks || [])
@@ -100,6 +94,11 @@ export async function loadContent() {
           const src = safeUrl(settings.logo, true);
           if (src) n.src = src;
         });
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon && safeUrl(settings.logo, true)) {
+      icon.href = safeUrl(settings.logo, true);
+      icon.removeAttribute("type");
+    }
     const hours = document.querySelector(".footer-hours");
     if (hours && settings.hours) {
       hours.querySelectorAll("p").forEach((p) => p.remove());
