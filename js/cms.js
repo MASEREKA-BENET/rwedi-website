@@ -109,6 +109,12 @@ export async function auth() {
   }
   return authClient;
 }
+export async function staffToken() {
+  const {data, error} = await (await auth()).getSession();
+  if (error) throw Error(error.message || "Could not load your staff session.");
+  if (!data?.user || !data.session?.token) throw Error("Sign in to access the staff dashboard.");
+  return data.session.token;
+}
 export async function api(
   path,
   { method = "GET", body, staff = false, signal } = {},
@@ -118,10 +124,7 @@ export async function api(
     Prefer: "return=representation",
   };
   if (staff) {
-    const { data, error } = await (await auth()).token();
-    if (error || !data?.token)
-      throw Error("Your session expired. Sign in again.");
-    headers.Authorization = "Bearer " + data.token;
+    headers.Authorization = "Bearer " + await staffToken();
   } else {
     if (!publicToken || publicToken.expires_at * 1000 <= Date.now() + 30000) {
       const tokenResponse = await fetch(config.authUrl + "/token/anonymous", {

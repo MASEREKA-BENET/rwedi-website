@@ -1,5 +1,5 @@
 import { config } from "../js/config.js";
-import { auth } from "../js/cms.js";
+import { staffToken } from "../js/cms.js";
 export async function uploadImage(file) {
   if (
     !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -23,12 +23,11 @@ export async function uploadImage(file) {
   );
   if (!blob || blob.size > 5 * 1024 * 1024)
     throw Error("Compressed image exceeds the 5 MB limit.");
-  const { data } = await (await auth()).token();
-  if (!data?.token) throw Error("Sign in again to upload.");
+  const token = await staffToken();
   const r = await fetch(config.uploadUrl, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + data.token,
+      Authorization: "Bearer " + token,
       "Content-Type": "image/jpeg",
     },
     body: blob,

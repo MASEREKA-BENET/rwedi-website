@@ -1,7 +1,7 @@
 import { blockTypes, el, fields, ordered, root, safeUrl } from "../js/cms.js";
 import { blockFields, renderBlock, templates } from "../js/blocks.js";
 import { demo, role } from "./store.js";
-import { auth } from "../js/cms.js";
+import { staffToken } from "../js/cms.js";
 import { config } from "../js/config.js";
 import { uploadImage } from "./media.js";
 const dialog = document.querySelector("#editor"),
@@ -436,11 +436,11 @@ export function editStaff(row, isNew, save) {
     if (isNew && !draft.user_id) {
       if (demo) draft.user_id = crypto.randomUUID();
       else {
-        const { data } = await (await auth()).token();
+        const token = await staffToken();
         const result = await fetch(config.staffUrl, {
           method: "POST",
           headers: {
-            Authorization: "Bearer " + data.token,
+            Authorization: "Bearer " + token,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ email: draft.email }),
