@@ -397,3 +397,19 @@ body{background:#fff;color:var(--ink)}
   }
   .site-nav .nav-dropdown { padding: 3px 8px 6px 16px; }
 }
+
+.footer-connect a[href^="https://wa.me/"]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.footer-connect a[href^="https://wa.me/"]::before {
+  content: "";
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url("../assets/whatsapp.svg") center / contain no-repeat;
+  mask: url("../assets/whatsapp.svg") center / contain no-repeat;
+}
