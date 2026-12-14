@@ -89,7 +89,7 @@ export async function loadContent() {
     fill(".footer-bottom > span:last-child", settings.footer);
     if (settings.logo)
       document
-        .querySelectorAll(".brand-logo,.footer-brand img")
+        .querySelectorAll(".brand img,.footer-brand img")
         .forEach((n) => {
           const src = safeUrl(settings.logo, true);
           if (src) n.src = src;
