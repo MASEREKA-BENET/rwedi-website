@@ -623,4 +623,23 @@ async function start() {
     await login(e.message);
   }
 }
+const clocks = document.querySelectorAll(".dashboard-clock");
+const clockFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Kampala",
+  hourCycle: "h12",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+function updateClock() {
+  const now = new Date();
+  const display = clockFormat.format(now) + " EAT";
+  for (const clock of clocks) {
+    clock.dateTime = now.toISOString();
+    clock.textContent = display;
+  }
+}
+updateClock();
+setInterval(updateClock, 1000);
+document.addEventListener("visibilitychange", updateClock);
 start();

@@ -184,7 +184,12 @@ main {
   min-width: 0;
 }
 main > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
   justify-content: space-between;
   align-items: center;
   min-height: 62px;
@@ -195,6 +200,25 @@ main > header {
 }
 .breadcrumb {
   color: var(--muted);
+}
+.dashboard-clock {
+  color: var(--green);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+header .dashboard-clock {
+  margin-left: auto;
+}
+dialog > .dashboard-clock {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.25rem 0;
+  text-align: right;
+  background: var(--paper);
 }
 .breadcrumb i {
   font-style: normal;
@@ -613,7 +637,7 @@ iframe {
 }
 .auth-mode main > header {
   border: 0;
-  background: none;
+  background: var(--paper);
   justify-content: flex-end;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
