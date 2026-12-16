@@ -76,6 +76,7 @@ const names = {
   publish_at: "Publish at (local time)",
   label: "Button label",
   whatsapp: "WhatsApp number",
+  footer_year: "Footer copyright year",
   src: "Image URL",
   href: "Link destination",
 };
@@ -214,6 +215,12 @@ function dataField(parent, obj, key, rows) {
       : "text",
     key === "location" ? ["header", "footer"] : undefined,
   );
+  if (key === "footer_year") {
+    input.inputMode = "numeric";
+    input.pattern = "[1-9][0-9]{3}";
+    input.title = "Enter a four-digit year or leave blank for the current year.";
+    input.placeholder = "Automatic (" + new Date().getFullYear() + ")";
+  }
   return input;
 }
 export async function editRecord(row, rows, save, isNew) {

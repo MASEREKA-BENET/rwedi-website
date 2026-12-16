@@ -87,6 +87,8 @@ export async function loadContent() {
     fill(".brand-name,.footer-brand span", settings.name);
     fill(".footer-location", settings.address);
     fill(".footer-bottom > span:last-child", settings.footer);
+    if (/^[1-9][0-9]{3}$/.test(settings.footer_year))
+      fill("[data-current-year]", settings.footer_year);
     if (settings.logo)
       document
         .querySelectorAll(".brand img,.footer-brand img")

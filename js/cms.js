@@ -38,6 +38,7 @@ export const fields = {
     "address",
     "hours",
     "footer",
+    "footer_year",
   ],
   pages: ["meta_title", "description", "og_image"],
   flags: [],
