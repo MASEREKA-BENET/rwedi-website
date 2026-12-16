@@ -21,6 +21,26 @@ const assert = require("node:assert/strict");
     );
     await page.goto(origin + "/admin/?preview=1");
     await page.getByRole("heading", { name: "Website overview" }).waitFor();
+    for (const [label, section] of [
+      ["Create project","projects"], ["Write article","news"], ["Add programme","programmes"],
+      ["Add partner","partners"], ["Upload photograph","media"], ["Add activity","activities"]
+    ]) {
+      await page.getByRole("button",{name:label,exact:true}).click();
+      await page.getByRole("dialog").waitFor();
+      assert.equal(new URL(page.url()).hash,"#" + section);
+      await page.getByRole("button",{name:"Cancel",exact:true}).click();
+      await page.goto(origin + "/admin/?preview=1#overview");
+    }
+    const modules = ["pages","programmes","projects","news","partners","founders","media","activities"];
+    for (const [i, section] of modules.entries()) {
+      await page.locator(".stat-card").nth(i).click();
+      assert.equal(new URL(page.url()).hash, "#" + section);
+      await page.goto(origin + "/admin/?preview=1#overview");
+    }
+    await page.route("**/index.html", route => route.fulfill({status:503,body:"Unavailable"}));
+    await page.getByRole("button",{name:"Check availability"}).click();
+    await page.getByText("Website unavailable",{exact:true}).first().waitFor();
+    await page.unroute("**/index.html");
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -40,6 +40,8 @@ async function main() {
           "utf8",
         ),
       );
+    if (process.argv.includes("--migrate") || process.argv.includes("--workspace"))
+      await db.query(await readFile(path.join(__dirname, "../db/migrations/004_workspace.sql"), "utf8"));
     if (process.env.CMS_ADMIN_EMAIL) {
       const account = await db.query(
         'select id from neon_auth."user" where lower(email)=lower($1)',
@@ -52,13 +54,15 @@ async function main() {
         [account.rows[0].id],
       );
     }
-    if (process.argv.includes("--test"))
+    if (process.argv.includes("--test")) {
       await db.query(
         await readFile(
           path.join(__dirname, "../db/policies/check.sql"),
           "utf8",
         ),
       );
+      await db.query(await readFile(path.join(__dirname, "../db/policies/workspace.sql"), "utf8"));
+    }
     console.log(
       (
         await db.query(

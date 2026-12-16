@@ -161,6 +161,30 @@
     document.body.append(chatButton);
   }
   document.querySelectorAll('[data-email-form]').forEach(form => {
+  const direct = document.createElement('button');
+  direct.type = 'button';
+  direct.className = 'button button-green';
+  direct.textContent = 'Send directly to RAANET';
+  const feedback = form.querySelector('[aria-live="polite"]') || document.createElement('p');
+  feedback.setAttribute('aria-live', 'polite');
+  form.append(direct, feedback);
+  direct.onclick = async () => {
+    if (!form.reportValidity()) return;
+    direct.disabled = true;
+    feedback.textContent = 'Sending your message…';
+    const data = new FormData(form);
+    try {
+      const { api } = await import('./cms.js');
+      await api('rpc/cms_send_inquiry', {method:'POST', body:{
+        sender_name:data.get('name'), sender_email:data.get('email'),
+        reason:data.get('subject') || 'General enquiry', body_text:data.get('message')
+      }});
+      form.reset();
+      feedback.textContent = 'RAANET received your message.';
+    } catch {
+      feedback.textContent = 'Delivery could not be confirmed. You can also use the email draft option.';
+    } finally { direct.disabled = false; }
+  };
   if (form) form.addEventListener('submit', event => {
     event.preventDefault();
     const status = form.querySelector('[aria-live="polite"]');

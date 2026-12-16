@@ -16,6 +16,8 @@ export const sections = {
   navigation: "Navigation",
   flags: "Feature visibility",
   settings: "Site settings",
+  activities: "Community activities",
+  notifications: "Notifications",
   staff: "Staff access",
   activity: "Activity log",
 };
@@ -23,6 +25,7 @@ export const fields = {
   slides: ["image", "alt", "body", "label", "url"],
   programmes: ["image", "alt", "body"],
   projects: ["image", "alt", "body", "status"],
+  activities: ["body", "venue"],
   founders: ["image", "alt", "body"],
   partners: ["image", "alt", "body", "url"],
   news: ["image", "alt", "summary", "body"],

@@ -414,6 +414,8 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 
 ### Implemented checkpoint
 
+- The organizational overview reads the existing staff-authorized snapshot. Community activities are private CMS records. Migration 004 adds an administrator inbox, classified audit entries, publication timestamps and monthly update totals. Public contact forms support direct submission alongside Gmail drafts. The browser checks the public homepage before reporting availability. Earlier audit rows retain their original labels.
+
 - Six public routes were inventoried. Home contains nine sections, About five, and Programmes, Projects, News and Contact two each. The original HTML remains the outage fallback. The seed generator inventories text, image and link fields from those sections. The original contact flow opens a Gmail draft.
 - The working admin SPA is under `admin/`. The public loader is `js/content.js`, the shared block renderer is `js/blocks.js`, and uploaded images use the `media` Neon Function. New public pages and articles use `p/?slug=?` and `p/?article=?`. Static export remains optional.
 - The data model in Section 5 describes the original proposal. The implementation uses typed `cms_content` records, ordered blocks in page JSON, a separate `cms_staff` table, private redirects, and an append-only activity table. Page saves are atomic. Content updates guard against stale timestamps. Original layouts are trusted source-controlled templates. Editable values enter DOM text nodes and validated URL attributes.
@@ -421,7 +423,7 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 - Browser requests use a Neon Auth JWT for PostgREST. Public reads use a short-lived anonymous JWT and the `cms_published` RPC. Staff privileges resolve server-side using `auth.user_id()` and current membership. Public signup is disabled. The shared email provider uses OTP for first-time password setup and recovery.
 - Media uploads pass through a staff-authorised Function that validates and re-encodes JPEGs before writing to a public-read bucket. The documented Free plan allowance is 5 GB of object storage per project. [Storage reference](https://neon.com/docs/storage/overview)
 - Verified against Neon: seeded counts, successful anonymous HTTP publication read, blocked anonymous base-table access, exclusion of scheduled and hidden content, and administrator membership. Verified in Chrome against isolated preview data: mobile layout, creating, editing, publishing, renaming, hiding and deleting a page, collection rendering, and static fallback.
-- Release checks still open: complete an owner mailbox OTP sign-in, verify authenticated upload and account provisioning from the deployed UI, run editor/admin live session checks, and review production hosting and accessibility. The optional contact inbox, static export, automatic object cleanup and full navigation hierarchy remain open.
+- Release checks still open: complete an owner mailbox OTP sign-in, verify authenticated upload and account provisioning from the deployed UI, run editor/admin live session checks, and review production hosting and accessibility. Static export, automatic object cleanup and full navigation hierarchy remain open.
 
 
 ---
@@ -430,6 +432,7 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 
 | Date | Change | Reason | By |
 |---|---|---|---|
+| 2026-12-16 | Added the organizational workspace, private community activities and inquiry notifications | Give staff operational reporting using the existing Neon backend and permissions | Codex |
 | 2026-12-10 | Added per-page background management, direct compressed image replacement, and structured article composition with shared preview and public rendering | Staff can update individual placements and write illustrated stories from the dashboard | Codex |
 | 2026-12-10 | Implemented a six-page CMS checkpoint and provisioned the development backend; see Section 14 for verified scope | Reconcile the original proposal with the repository and record live release checks | Codex |
 | 2026-12-10 | Added page/block system so whole pages and content can be created and managed from the dashboard (Section 5A, Phase 4B, optional Phase 7) | Owner requires entire-site management, not just fixed sections | Owner + Claude |

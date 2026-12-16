@@ -17,13 +17,14 @@ const nav = document.querySelector("nav"),
   notice = document.querySelector("#notice"),
   account = document.querySelector("#account");
 const groups = [
-  ["Workspace", ["overview", "pages", "news", "media"]],
+  ["Workspace", ["overview", "pages", "news", "media", "notifications"]],
   [
     "Site content",
-    ["slides", "programmes", "projects", "founders", "partners"],
+    ["slides", "programmes", "projects", "founders", "partners", "activities"],
   ],
   ["Administration", ["navigation", "flags", "settings", "staff", "activity"]],
 ];
+let workspace;
 let section = "overview",
   state,
   search = "",
@@ -95,7 +96,7 @@ function create() {
       kind: section,
       title: "",
       slug: "",
-      visible: !["pages", "news"].includes(section),
+      visible: !["pages", "news", "activities"].includes(section),
       publish_at: null,
       position: (ordered(state.records, section).at(-1)?.position || 0) + 10,
       data: section === "pages" ? { blocks: [], nav: true } : {},
@@ -139,7 +140,7 @@ function rowView(r, all) {
   );
   line.append(info);
   if (section !== "staff")
-    line.append(el("span", phase(r), "status" + (!r.visible ? " off" : "")));
+    line.append(el("span", section === "activities" ? r.data.status : phase(r), "status" + (!r.visible ? " off" : "")));
   actions.append(button("Edit", () => edit(r)));
   if (section !== "staff" && !["settings", "flags"].includes(section)) {
     if (section === "media")
@@ -213,25 +214,13 @@ function rowView(r, all) {
   return line;
 }
 function overview() {
-  heading(
-    "Website overview",
-    button(
-      "Write article",
-      () => {
-        go("news");
-        return create();
-      },
-      "primary",
-    ),
-  );
+  heading("Website overview");
+  const [welcome, ...panels] = workspace.overviewPanels(state, identity, role === "admin", go, create, phase);
   const home = state.records.find(
     (r) => r.kind === "pages" && r.slug === "home",
   );
   const hero = el("section", null, "banner");
   const copy = el("div", null, "banner-copy");
-  const heroBlock = home?.data.blocks?.find(
-    (b) => b.visible !== false && b.title,
-  );
   const cover = ordered(state.records, "slides").find(
     (slide) => slide.visible && safeUrl(slide.data.image, true),
   );
@@ -241,13 +230,7 @@ function overview() {
     img.alt = cover.data.alt || "";
     hero.append(img);
   }
-  copy.append(
-    el("small", "Homepage"),
-    el(
-      "h2",
-      cover?.data.headline || heroBlock?.title || home?.title || "RAANET",
-    ),
-  );
+  copy.append(welcome);
   if (home)
     copy.append(
       button(
@@ -261,16 +244,7 @@ function overview() {
     );
   hero.append(copy);
   view.append(hero);
-  const metrics = el("div", null, "metrics");
-  for (const kind of ["pages", "programmes", "news"]) {
-    const metric = button("", () => go(kind), "metric");
-    metric.append(
-      el("span", sections[kind]),
-      el("strong", String(ordered(state.records, kind).length)),
-    );
-    metrics.append(metric);
-  }
-  view.append(metrics);
+  view.append(...panels);
   const panel = el("section", null, "panel");
   panel.append(el("h2", "Website pages"));
   for (const p of ordered(state.records, "pages")) {
@@ -298,7 +272,8 @@ function activity(rows, title, parent = view) {
       info = el("div");
     info.append(
       el("b", a.item),
-      el("small", a.action + " · " + new Date(a.at).toLocaleString()),
+      el("small", [a.event || a.action, sections[a.kind], workspace.stamp(a.at),
+        state.staff.find(s => s.user_id === a.actor)?.email || a.actor || "Actor unavailable"].filter(Boolean).join(" · ")),
     );
     line.append(info);
     panel.append(line);
@@ -327,6 +302,19 @@ function draw() {
     overview();
     return;
   }
+  if (section === "notifications") {
+    async function refresh() {
+      notify("Loading notifications...");
+      try { state = await read(); draw(); notify("Notifications refreshed."); }
+      catch (error) { notify(error.message); }
+    }
+    heading("Notifications", button("Refresh", refresh));
+    view.append(workspace.notifications(state, role === "admin", r => {go(r.kind); return edit(r);}, async row => {
+      await api("cms_inquiries?id=eq." + encodeURIComponent(row.id), {method:"PATCH",body:{reviewed:true},staff:true});
+      await refresh();
+    }));
+    return;
+  }
   if (section === "activity") {
     heading("Activity log");
     activity(state.activity, "Latest changes");
@@ -349,6 +337,7 @@ function draw() {
                   projects: "project",
                   programmes: "programme",
                   partners: "partner",
+                  activities: "activity",
                   navigation: "link",
                 }[section] || "item"),
           create,
@@ -368,7 +357,7 @@ function draw() {
   for (const s of ["All", "Published", "Scheduled", "Hidden"])
     select.append(new Option(s, s));
   select.value = filter;
-  if (section !== "staff") tools.append(select);
+  if (!["staff","activities"].includes(section)) tools.append(select);
   view.append(tools);
   const container = el("div", null, "list");
   view.append(container);
@@ -585,7 +574,8 @@ async function start(initial = false) {
       if (!initial || demo) login();
       return;
     }
-    state = await read();
+    notify("Loading workspace...");
+    [state, workspace] = await Promise.all([read(), import("./overview.js")]);
     document.body.classList.remove("auth-mode");
     nav.replaceChildren();
     notify(demo ? "Local preview · Changes are saved in this browser." : "");
@@ -609,6 +599,18 @@ async function start(initial = false) {
         location.assign(location.pathname);
       }),
     );
+    const headerActions = document.querySelector("#workspace-actions");
+    const bell = button("", () => go("notifications"));
+    bell.setAttribute("aria-label","Open notifications");
+    bell.append(workspace.icon("bell"));
+    const profile = el("details",null,"profile-menu");
+    const summary = el("summary",null);
+    summary.setAttribute("aria-label","Account menu");
+    summary.append(workspace.icon("circle-user-round"));
+    const menuBody = el("div");
+    menuBody.append(el("strong", identity), el("small",role), button(demo ? "Exit preview" : "Sign out", () => account.querySelector("button").click()));
+    profile.append(summary,menuBody);
+    headerActions.replaceChildren(bell,profile);
     go(location.hash.slice(1) || "overview");
   } catch (e) {
     if (initial && signInForm.isConnected) notify(e.message);

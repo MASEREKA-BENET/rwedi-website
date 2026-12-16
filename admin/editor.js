@@ -267,7 +267,19 @@ export async function editRecord(row, rows, save, isNew) {
     updateState();
     body.append(publishing);
   }
-  if (row.kind !== "settings")
+  if (row.kind === "activities") {
+    field(body, "Activity date", draft.data.date, (v) => draft.data.date = v, "date").required = true;
+    draft.data.status ||= "Planned";
+    field(body, "Activity status", draft.data.status, (v) => draft.data.status = v, "text", ["Planned", "Conducted", "Cancelled"]);
+  }
+  if (["activities", "projects"].includes(row.kind)) {
+    const select = field(body, "Programme", "", (v) => draft.data.programme_id = v, "text", []);
+    select.append(new Option("Unassigned", ""));
+    for (const programme of ordered(rows, "programmes"))
+      select.append(new Option(programme.title, programme.id));
+    select.value = draft.data.programme_id || "";
+  }
+  if (!["settings", "activities"].includes(row.kind))
     field(
       publishing,
       row.kind === "news" ? "Publish article" : "Visible",

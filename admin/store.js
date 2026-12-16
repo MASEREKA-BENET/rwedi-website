@@ -23,25 +23,27 @@ export async function connect() {
 }
 export async function read() {
   if (demo) return (state = await localState());
-  const readAll = async (table, order) => {
+  const readAll = async (table, order, condition = "") => {
     const all = [];
     for (let offset = 0; ; offset += 200) {
       const part = await api(
-        table + "?order=" + order + "&limit=200&offset=" + offset,
+        table + "?" + condition + "order=" + order + "&limit=200&offset=" + offset,
         { staff: true },
       );
       all.push(...part);
       if (part.length < 200) return all;
     }
   };
-  const [records, staff, activity] = await Promise.all([
+  const [records, staff, activity, inquiries, months] = await Promise.all([
     readAll("cms_content", "position,id"),
     role === "admin" ? readAll("cms_staff", "user_id") : [],
     role === "admin"
       ? api("cms_activity?order=id.desc&limit=100", { staff: true })
       : [],
+    role === "admin" ? readAll("cms_inquiries", "received_at.desc,id", "reviewed=eq.false&").catch(() => null) : [],
+    role === "admin" ? api("rpc/cms_update_months", {method:"POST", body:{}, staff:true}).catch(() => null) : [],
   ]);
-  return (state = { records, staff, activity });
+  return (state = { records, staff, activity, inquiries, months });
 }
 export async function mutate(table, row, old, remove = false) {
   const name = table === "staff" ? "staff" : "records",
@@ -61,6 +63,11 @@ export async function mutate(table, row, old, remove = false) {
       )
     )
       throw Error("This URL is already in use.");
+    if (name === "records" && !remove) {
+      row = {...row, updated_at: new Date().toISOString()};
+      if (row.kind === "news" && row.visible && !row.first_published_at)
+        row.first_published_at = row.publish_at || row.updated_at;
+    }
     if (remove) list.splice(i, 1);
     else if (i >= 0) list[i] = row;
     else list.push(row);
@@ -73,6 +80,7 @@ export async function mutate(table, row, old, remove = false) {
       at: new Date().toISOString(),
       action: remove ? "DELETE" : old ? "UPDATE" : "INSERT",
       item: row.title || row.user_id,
+      kind: row.kind || "staff",
       actor: "Local preview",
     });
     localStorage.setItem(localKey, JSON.stringify(next));

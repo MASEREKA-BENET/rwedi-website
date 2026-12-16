@@ -28,6 +28,7 @@ const path = require("node:path");
       await route.fulfill({json:signedIn ? session : null});
     });
     const records = require("../admin/initial.json").map(row => structuredClone(row));
+    const inquiries = [];
     let uploads = 0;
     const uploadedUrl = base + "/rwedi-website/assets/raanet-logo-small.png";
     await page.route("**/upload", async route => {
@@ -40,6 +41,16 @@ const path = require("node:path");
     });
     await page.route("**/data/**", async route => {
       assert.equal(route.request().headers().authorization, "Bearer " + token);
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname.endsWith("/cms_send_inquiry")) {
+        const data = route.request().postDataJSON();
+        inquiries.push({id:"fixture", name:data.sender_name, email:data.sender_email, message:data.body_text, subject:data.reason, received_at:new Date().toISOString(), reviewed:false});
+        return route.fulfill({json:true});
+      }
+      if (pathname.endsWith("/cms_inquiries")) {
+        if (route.request().method() === "PATCH") inquiries[0].reviewed = true;
+        return route.fulfill({json:inquiries});
+      }
       if (route.request().url().includes("/rpc/cms_published")) return route.fulfill({json:{records:records.filter(r=>r.visible),redirects:{}}});
       const check = route.request().url().includes("/rpc/cms_role");
       if (check) roleChecks++;
@@ -79,6 +90,40 @@ const path = require("node:path");
     await page.getByRole("heading",{name:"Website overview"}).waitFor();
     assert.equal(roleChecks,2);
     const dialog = page.getByRole("dialog");
+    await page.getByText("Website online",{exact:true}).first().waitFor();
+    assert.equal(await page.locator(".stat-card").count(),8);
+    for (const [width,height] of [[320,568],[768,1024],[1280,800]]) {
+      await page.setViewportSize({width,height});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await page.getByLabel("Reporting period").selectOption("3");
+    const projectChart = page.locator("section").filter({has:page.getByRole("heading",{name:"Projects by status",exact:true})}).last();
+    await projectChart.locator("summary").first().click();
+    assert(await projectChart.locator("li").first().isVisible());
+    await page.getByLabel("Account menu").click();
+    assert(await page.locator(".profile-menu").getByText(session.user.email).isVisible());
+    await page.getByLabel("Account menu").click();
+    await page.getByRole("button",{name:"Add activity",exact:true}).click();
+    await dialog.getByLabel("Title",{exact:true}).fill("Field visit");
+    await dialog.getByLabel("Activity date").fill("2099-01-01");
+    await dialog.getByRole("button",{name:"Save changes"}).click();
+    await dialog.waitFor({state:"hidden"});
+    await page.getByRole("button",{name:"Open notifications"}).click();
+    await page.getByRole("button",{name:/Field visit/}).waitFor();
+    await page.goto(base + "/rwedi-website/html/contact.html");
+    const inquiryForm = page.locator("[data-email-form]").first();
+    await inquiryForm.getByRole("button",{name:"Send directly to RAANET"}).waitFor();
+    await inquiryForm.locator("[name=name]").fill("Test visitor");
+    await inquiryForm.locator("[name=email]").fill("visitor@example.invalid");
+    await inquiryForm.locator("[name=subject]").selectOption({label:"Partnership"});
+    await inquiryForm.locator("[name=message]").fill("Discuss a workshop");
+    await inquiryForm.getByRole("button",{name:"Send directly to RAANET"}).click();
+    await page.getByText("RAANET received your message.").waitFor();
+    await page.goto(base + "/rwedi-website/admin/#notifications");
+    await page.getByText("Partnership · Test visitor").click();
+    await page.getByRole("button",{name:"Mark reviewed"}).click();
+    await page.getByText("Notifications refreshed.").waitFor();
+    assert(inquiries[0].reviewed);
     for (const [section, title] of [["News", "Workshop"], ["Founders", "Enos Kabale"]]) {
       await page.locator("nav").getByRole("button", {name:section, exact:true}).click();
       if (section === "News") {
