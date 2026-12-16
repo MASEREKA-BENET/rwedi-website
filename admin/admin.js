@@ -10,7 +10,7 @@ import {
   sections,
 } from "../js/cms.js";
 import { config } from "../js/config.js";
-import { connect, demo, identity, mutate, read, role } from "./store.js";
+import { connect, currentUserId, demo, identity, mutate, read, role } from "./store.js";
 import { button } from "./button.js";
 const nav = document.querySelector("nav"),
   view = document.querySelector("#view"),
@@ -71,7 +71,7 @@ async function save(row, old, remove = false) {
     await mutate(section === "staff" ? "staff" : "content", row, old, remove);
     state = await read();
     draw();
-    notify(remove ? "Item removed." : "Changes saved.");
+    notify(remove && row.user_id ? "Dashboard access removed." : remove ? "Item removed." : "Changes saved.");
   } finally {
     busy = false;
   }
@@ -142,6 +142,11 @@ function rowView(r, all) {
   if (section !== "staff")
     line.append(el("span", section === "activities" ? r.data.status : phase(r), "status" + (!r.visible ? " off" : "")));
   actions.append(button("Edit", () => edit(r)));
+  if (section === "staff" && role === "admin" && r.user_id !== currentUserId)
+    actions.append(button("Delete", async () => {
+      if (confirm("Remove dashboard access for " + (r.email || r.user_id) + "?"))
+        await save(r, r, true);
+    }, "danger"));
   if (section !== "staff" && !["settings", "flags"].includes(section)) {
     if (section === "media")
       actions.append(

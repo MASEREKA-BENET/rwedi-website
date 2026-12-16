@@ -42,6 +42,8 @@ async function main() {
       );
     if (process.argv.includes("--migrate") || process.argv.includes("--workspace"))
       await db.query(await readFile(path.join(__dirname, "../db/migrations/004_workspace.sql"), "utf8"));
+    if (process.argv.includes("--migrate") || process.argv.includes("--remove-staff"))
+      await db.query(await readFile(path.join(__dirname, "../db/migrations/005_remove_staff.sql"), "utf8"));
     if (process.env.CMS_ADMIN_EMAIL) {
       const account = await db.query(
         'select id from neon_auth."user" where lower(email)=lower($1)',

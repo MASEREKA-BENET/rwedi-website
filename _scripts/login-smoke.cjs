@@ -29,6 +29,8 @@ const path = require("node:path");
     });
     const records = require("../admin/initial.json").map(row => structuredClone(row));
     const inquiries = [];
+    const staff = [session.user, {id:"other-staff",email:"other@example.invalid"}]
+      .map(user => ({user_id:user.id,email:user.email,role:"admin",enabled:true}));
     let uploads = 0;
     const uploadedUrl = base + "/rwedi-website/assets/raanet-logo-small.png";
     await page.route("**/upload", async route => {
@@ -42,6 +44,12 @@ const path = require("node:path");
     await page.route("**/data/**", async route => {
       assert.equal(route.request().headers().authorization, "Bearer " + token);
       const pathname = new URL(route.request().url()).pathname;
+      if (pathname.endsWith("/cms_staff")) return route.fulfill({json:staff});
+      if (pathname.endsWith("/cms_remove_staff")) {
+        assert.equal(route.request().postDataJSON().target_id, "other-staff");
+        staff.splice(1,1);
+        return route.fulfill({json:true});
+      }
       if (pathname.endsWith("/cms_send_inquiry")) {
         const data = route.request().postDataJSON();
         inquiries.push({id:"fixture", name:data.sender_name, email:data.sender_email, message:data.body_text, subject:data.reason, received_at:new Date().toISOString(), reviewed:false});
@@ -124,6 +132,17 @@ const path = require("node:path");
     await page.getByRole("button",{name:"Mark reviewed"}).click();
     await page.getByText("Notifications refreshed.").waitFor();
     assert(inquiries[0].reviewed);
+    await page.locator("nav").getByRole("button",{name:"Staff access"}).click();
+    const ownRow = page.locator(".row").filter({hasText:session.user.email});
+    assert.equal(await ownRow.getByRole("button",{name:"Delete"}).count(),0);
+    const otherRow = page.locator(".row").filter({hasText:"other@example.invalid"});
+    page.once("dialog", d => d.dismiss());
+    await otherRow.getByRole("button",{name:"Delete"}).click();
+    assert.equal(staff.length,2);
+    page.once("dialog", d => d.accept());
+    await otherRow.getByRole("button",{name:"Delete"}).click();
+    await page.getByText("Dashboard access removed.").waitFor();
+    assert.equal(await otherRow.count(),0);
     for (const [section, title] of [["News", "Workshop"], ["Founders", "Enos Kabale"]]) {
       await page.locator("nav").getByRole("button", {name:section, exact:true}).click();
       if (section === "News") {

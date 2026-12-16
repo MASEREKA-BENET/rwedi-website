@@ -4,6 +4,7 @@ export const demo =
   preview && new URLSearchParams(location.search).has("preview");
 let state;
 export let role = "",
+  currentUserId = "",
   identity = "";
 export async function connect() {
   if (demo) {
@@ -17,6 +18,7 @@ export async function connect() {
   if (!data?.user) return false;
   role = await api("rpc/cms_role", { method: "POST", body: {}, staff: true });
   identity = data.user.email;
+  currentUserId = data.user.id;
   if (!["admin", "editor"].includes(role))
     throw Error("This account has no active staff access.");
   return true;
@@ -85,6 +87,13 @@ export async function mutate(table, row, old, remove = false) {
     });
     localStorage.setItem(localKey, JSON.stringify(next));
     state = next;
+    return;
+  }
+  if (table === "staff" && remove) {
+    const removed = await api("rpc/cms_remove_staff", {
+      method: "POST", body: { target_id: row.user_id }, staff: true,
+    });
+    if (!removed) throw Error("This staff member was already removed. Refresh the page.");
     return;
   }
   let path = table === "staff" ? "cms_staff" : "cms_content";
