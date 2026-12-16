@@ -1,3 +1,4 @@
+import { button } from "./button.js";
 import { blockTypes, el, fields, ordered, root, safeUrl } from "../js/cms.js";
 import {
   blockFields,
@@ -16,19 +17,6 @@ const dialog = document.querySelector("#editor"),
 let uploading = false;
 let dirty = false,
   onSave;
-export function button(label, action, cls) {
-  const b = el("button", label, cls);
-  b.type = "button";
-  b.onclick = async () => {
-    try {
-      await action();
-    } catch (e) {
-      (dialog.open ? status : document.querySelector("#notice")).textContent =
-        e.message;
-    }
-  };
-  return b;
-}
 function close() {
   if (uploading) return;
   if (!dirty || confirm("Discard unsaved changes?")) {

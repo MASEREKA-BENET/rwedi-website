@@ -11,7 +11,7 @@ import {
 } from "../js/cms.js";
 import { config } from "../js/config.js";
 import { connect, demo, identity, mutate, read, role } from "./store.js";
-import { button, editRecord, editStaff } from "./editor.js";
+import { button } from "./button.js";
 const nav = document.querySelector("nav"),
   view = document.querySelector("#view"),
   notice = document.querySelector("#notice"),
@@ -75,7 +75,8 @@ async function save(row, old, remove = false) {
     busy = false;
   }
 }
-function edit(row, isNew = false) {
+async function edit(row, isNew = false) {
+  const { editRecord, editStaff } = await import("./editor.js");
   if (section === "staff")
     return editStaff(row, isNew, (d) => save(d, isNew ? null : row));
   return editRecord(
@@ -403,16 +404,15 @@ function draw() {
   refresh();
 }
 let publicBrand;
-function authPanel() {
+const brand = view.querySelector(".auth-brand");
+const loginPanel = view.querySelector(".login");
+const signInForm = document.querySelector("#staff-sign-in");
+function authPanel(initial = false) {
   document.body.classList.add("auth-mode");
-  view.replaceChildren();
-  const box = el("section", null, "panel login");
-  const brand = el("div", null, "auth-brand");
-  const logo = el("img");
-  logo.src = new URL("assets/raanet-logo.jpeg", root).href;
-  logo.alt = "";
-  brand.append(logo, el("strong", "RAANET"));
-  view.append(brand, box);
+  if (!initial) {
+    loginPanel.replaceChildren();
+    view.replaceChildren(brand, loginPanel);
+  }
   if (config.dataApiUrl) {
     publicBrand ??= api("rpc/cms_published", {
       method: "POST",
@@ -425,71 +425,56 @@ function authPanel() {
       )
       .catch(() => null);
     publicBrand.then((settings) => {
-      if (!box.isConnected || !settings) return;
+      if (!loginPanel.isConnected || !settings) return;
       const photo = safeUrl(settings.login_image, true);
       const mark = safeUrl(settings.logo, true);
       if (photo) document.querySelector("#auth-photo img").src = photo;
-      if (mark) logo.src = mark;
+      if (mark) brand.querySelector("img").src = mark;
     });
   }
-  return box;
+  return loginPanel;
 }
-function passwordControl(input) {
-  const wrap = el("div", null, "password-control");
-  const toggle = button("Show", () => {
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    toggle.textContent = show ? "Hide" : "Show";
-    toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
-  });
-  toggle.setAttribute("aria-label", "Show password");
-  wrap.append(input, toggle);
-  return wrap;
-}
-async function login(msg = "") {
+let initialSession;
+function login(msg = "", initial = false) {
   state = null;
   nav.replaceChildren();
   account.replaceChildren();
-  const box = authPanel();
-  box.append(
+  const box = authPanel(initial);
+  if (!initial) box.append(
     el("h1", "Staff sign in"),
     el("p", "Access the RAANET publishing workspace.", "auth-description"),
   );
   notify(msg);
   if (config.authUrl && config.dataApiUrl) {
-    const f = el("form"),
-      email = el("input"),
-      password = el("input");
-    email.type = "email";
-    email.autocomplete = "username";
-    email.required = true;
+    const f = signInForm;
+    if (!initial) {
+      f.reset();
+      box.append(f);
+    }
+    const { email, password } = f.elements;
+    const toggle = f.querySelector(".password-control button");
+    const submit = f.querySelector("[type=submit]");
     password.type = "password";
-    password.required = true;
-    password.autocomplete = "current-password";
-    const add = (text, input) => {
-      const label = el("label", text);
-      input.id = "staff-" + input.name;
-      label.htmlFor = input.id;
-      f.append(
-        label,
-        input.type === "password" ? passwordControl(input) : input,
-      );
+    toggle.textContent = "Show";
+    toggle.setAttribute("aria-label", "Show password");
+    toggle.onclick = () => {
+      const show = password.type === "password";
+      password.type = show ? "text" : "password";
+      toggle.textContent = show ? "Hide" : "Show";
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
     };
-    email.name = "email";
-    password.name = "password";
-    add("Email address", email);
-    add("Password", password);
-    const submit = el("button", "Sign in", "primary");
-    f.append(submit);
-    box.append(f);
+    submit.disabled = false;
     f.onsubmit = async (e) => {
       e.preventDefault();
       submit.disabled = true;
       try {
+        await initialSession;
+        if (!f.isConnected) return;
         const { error } = await (
           await auth()
         ).signIn.email({ email: email.value, password: password.value });
         if (error) throw Error(error.message);
+        password.value = "";
         await start();
       } catch (e) {
         notify(e.message);
@@ -551,17 +536,19 @@ async function login(msg = "") {
         };
       }),
     );
-  } else
+  } else {
+    signInForm.remove();
     box.append(
       el("p", "Configure the public Neon endpoints to enable staff sign-in."),
     );
+  }
   if (preview) {
     const a = el("a", "Open local editing preview");
     a.href = "?preview=1";
     box.append(a);
   }
 }
-async function start() {
+async function start(initial = false) {
   try {
     const token = new URLSearchParams(location.search).get("token");
     if (token) {
@@ -593,7 +580,11 @@ async function start() {
       );
       return;
     }
-    if (!(await connect())) return login();
+    if (initial && !demo) login("", true);
+    if (!(await connect())) {
+      if (!initial || demo) login();
+      return;
+    }
     state = await read();
     document.body.classList.remove("auth-mode");
     nav.replaceChildren();
@@ -620,7 +611,8 @@ async function start() {
     );
     go(location.hash.slice(1) || "overview");
   } catch (e) {
-    await login(e.message);
+    if (initial && signInForm.isConnected) notify(e.message);
+    else login(e.message);
   }
 }
 const clocks = document.querySelectorAll(".dashboard-clock");
@@ -642,4 +634,4 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 document.addEventListener("visibilitychange", updateClock);
-start();
+initialSession = start(true);

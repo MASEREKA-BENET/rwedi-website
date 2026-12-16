@@ -630,9 +630,8 @@ iframe {
   letter-spacing: -0.055em;
 }
 .auth-mode main {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  align-content: center;
+  display: flex;
+  flex-direction: column;
   position: relative;
 }
 .auth-mode main > header {
@@ -643,23 +642,21 @@ iframe {
   font-size: 0.85rem;
 }
 .auth-mode #view {
-  grid-row: 2;
   width: min(100%, 465px);
   margin: auto;
   padding: 2rem 1.6rem 5rem;
 }
 .auth-mode #notice:not(:empty) {
-  grid-row: 2;
   align-self: start;
   margin: 0.5rem auto;
   max-width: 90%;
   font-size: 0.85rem;
 }
-.auth-mode main:has(#notice:not(:empty)) {
-  grid-template-rows: auto auto 1fr;
+.auth-mode #notice:empty {
+  display: none;
 }
-.auth-mode main:has(#notice:not(:empty)) #view {
-  grid-row: 3;
+.login, .auth-mode #notice {
+  overflow-wrap: anywhere;
 }
 .auth-brand {
   margin-bottom: 2rem;
@@ -809,6 +806,8 @@ iframe {
   dialog {
     padding: 1rem;
   }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 650px) {
   .auth-mode #layout {
     display: flex;
     flex-direction: column;
@@ -837,7 +836,10 @@ iframe {
     padding: 0.65rem 1.2rem;
   }
   .auth-mode #view {
-    padding: 0.6rem 1.4rem 2rem;
+    padding: 0.6rem clamp(1rem, 4vw, 1.6rem) 2rem;
+  }
+  .auth-mode main {
+    flex: 1;
   }
   .auth-brand {
     margin-bottom: 1rem;
@@ -845,6 +847,18 @@ iframe {
   .auth-brand img {
     width: 38px;
     height: 38px;
+  }
+}
+@media (max-height: 540px) {
+  .auth-mode #auth-photo {
+    display: none;
+  }
+  .auth-mode #layout {
+    display: block;
+    padding: 0;
+  }
+  .auth-mode #view {
+    padding-block: 0.75rem 1.5rem;
   }
 }
 .image-picker {

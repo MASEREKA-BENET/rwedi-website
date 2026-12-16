@@ -49,7 +49,26 @@
           >
         </header>
         <div id="notice" role="status"></div>
-        <div id="view"><p>Loading workspace…</p></div>
+        <div id="view">
+          <div class="auth-brand">
+            <img src="../assets/raanet-logo.jpeg" alt="" width="52" height="52" />
+            <strong>RAANET</strong>
+          </div>
+          <section class="panel login">
+            <h1>Staff sign in</h1>
+            <p class="auth-description">Access the RAANET publishing workspace.</p>
+            <form id="staff-sign-in" method="dialog">
+              <label for="staff-email">Email address</label>
+              <input id="staff-email" name="email" type="email" autocomplete="username" required />
+              <label for="staff-password">Password</label>
+              <div class="password-control">
+                <input id="staff-password" name="password" type="password" autocomplete="current-password" required />
+                <button type="button" aria-label="Show password">Show</button>
+              </div>
+              <button class="primary" type="submit" disabled>Sign in</button>
+            </form>
+          </section>
+        </div>
       </main>
     </div>
     <dialog id="editor" aria-labelledby="editor-title">

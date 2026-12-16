@@ -16,9 +16,12 @@ const path = require("node:path");
     const session = {user:{id:"test-staff",email:"staff@example.invalid"},session:{token}};
     let signedIn = false;
     let roleChecks = 0;
+    let finishSessionCheck;
+    const sessionGate = new Promise(resolve => { finishSessionCheck = resolve; });
     await page.route("**/js/config.js", route => route.fulfill({contentType:"application/javascript",body:"export const config={authUrl:location.origin+'/auth',dataApiUrl:location.origin+'/data',uploadUrl:location.origin+'/upload'}"}));
     await page.route("**/auth/**", async route => {
       const pathname = new URL(route.request().url()).pathname;
+      if (pathname === "/auth/get-session") await sessionGate;
       if (pathname === "/auth/token/anonymous") return route.fulfill({json:{token,expires_at:Math.floor(Date.now()/1000)+600}});
       if (pathname === "/auth/sign-in/email") signedIn = true;
       if (pathname === "/auth/sign-out") signedIn = false;
@@ -51,8 +54,15 @@ const path = require("node:path");
       await route.fulfill({json:check ? "admin" : []});
     });
     await page.goto(base + "/rwedi-website/admin/");
+    for (const [width,height] of [[320,568],[360,800],[844,390],[768,1024],[820,1180],[1024,768],[1440,900]]) {
+      await page.setViewportSize({width,height});
+      assert(await page.getByLabel("Email address").isVisible());
+      assert(await page.getByRole("button",{name:"Sign in",exact:true}).isEnabled());
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), "Login overflows at " + width);
+    }
     await page.setViewportSize({width:360,height:800});
     await page.getByLabel("Email address").fill(session.user.email);
+    finishSessionCheck();
     await page.getByRole("button",{name:"Show password"}).click();
     assert.equal(await page.getByLabel("Password",{exact:true}).getAttribute("type"),"text");
     await page.getByRole("button",{name:"Hide password"}).click();
