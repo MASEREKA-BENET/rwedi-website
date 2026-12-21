@@ -5,6 +5,7 @@ import {
   ordered,
   pageUrl,
   preview,
+  profilePages,
   root,
   safeUrl,
   sections,
@@ -135,7 +136,9 @@ function rowView(r, all) {
         ? r.role + (r.enabled ? " · Enabled" : " · Disabled")
         : r.kind === "pages"
           ? (r.data.blocks?.length || 0) + " blocks · /" + r.slug
-          : r.slug,
+          : r.kind === "founders"
+            ? profilePages[r.data.profilePage] || "Choose a profile page in Edit"
+            : r.slug,
     ),
   );
   line.append(info);
@@ -338,7 +341,7 @@ function draw() {
                   news: "article",
                   media: "image",
                   slides: "slide",
-                  founders: "founder",
+                  founders: "person",
                   projects: "project",
                   programmes: "programme",
                   partners: "partner",

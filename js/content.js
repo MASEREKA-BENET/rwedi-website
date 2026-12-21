@@ -7,11 +7,12 @@ import {
   ordered,
   pageUrl,
   preview,
+  profilePages,
   published,
   root,
   safeUrl,
 } from "./cms.js";
-import { renderArticle, renderBlock, templates } from "./blocks.js";
+import { fillProfileCards, renderArticle, renderBlock, templates } from "./blocks.js";
 
 export async function loadContent() {
   const local = preview && localStorage.getItem(localKey);
@@ -53,6 +54,9 @@ export async function loadContent() {
     rows.find((r) => r.kind === "news" && r.slug === article);
   if (story) {
     main.replaceChildren(renderArticle(story));
+  } else if (main.hasAttribute("data-about-topic") && Object.hasOwn(profilePages, slug)) {
+    fillProfileCards(main.querySelector(".founder-grid"),
+      ordered(rows, "founders").filter(row => row.data.profilePage === slug));
   } else if (page) {
     const fragment = document.createDocumentFragment();
     for (const block of page.data.blocks || [])

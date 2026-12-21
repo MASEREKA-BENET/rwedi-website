@@ -88,6 +88,27 @@ const collectionTypes = [
   "news",
   "slides",
 ];
+function collectionRows(rows, kind) {
+  const items = ordered(rows, kind);
+  return kind === "founders"
+    ? items.filter(r => !r.data.profilePage || r.data.profilePage === "our-founders")
+    : items;
+}
+export function fillProfileCards(grid, profiles) {
+  const slots = [...grid.children];
+  for (const [index, row] of profiles.entries()) {
+    const card = el("article", null, "founder-card");
+    const portrait = el("div", null, "founder-portrait");
+    const copy = el("div", null, "founder-card-copy");
+    if (row.data.image) portrait.append(photo(row.data.image, row.data.alt));
+    copy.append(el("h2", row.title));
+    if (row.data.role) copy.append(el("p", row.data.role));
+    text(copy, row.data.body);
+    card.append(portrait, copy);
+    if (slots[index]) slots[index].replaceWith(card);
+    else grid.append(card);
+  }
+}
 function collectionCard(row) {
   const article = el("article", null, "info-panel");
   if (row.data.image) article.append(photo(row.data.image, row.data.alt));
@@ -136,7 +157,7 @@ export function renderBlock(b, rows, lib) {
     )
       return document.createDocumentFragment();
     const grid = el("div", null, "mission-grid");
-    for (const r of ordered(rows, b.type)) grid.append(collectionCard(r));
+    for (const r of collectionRows(rows, b.type)) grid.append(collectionCard(r));
     if (!grid.childElementCount) return document.createDocumentFragment();
     inner.append(grid);
     return section;
@@ -228,7 +249,7 @@ function syncCollections(node, rows) {
       marker = document.createComment(kind);
     parent.insertBefore(marker, originals[0]);
     originals.forEach((n) => n.remove());
-    for (const [index, r] of ordered(rows, kind).entries()) {
+    for (const [index, r] of collectionRows(rows, kind).entries()) {
       const original = originals[r.data.templateIndex] || originals[0],
         card = original.cloneNode(true);
       const seed = r.data.original || {},

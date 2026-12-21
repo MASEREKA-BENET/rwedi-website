@@ -4,7 +4,7 @@ import { button } from "./button.js";
 const metrics = [
   ["pages", "Website pages", "files"], ["programmes", "Programmes", "sprout"],
   ["projects", "Projects", "folder"], ["news", "News articles", "newspaper"],
-  ["partners", "Partners", "handshake"], ["founders", "Founders & team", "users"],
+  ["partners", "Partners", "handshake"], ["founders", "People profiles", "users"],
   ["media", "Media files", "image"], ["activities", "Community activities", "calendar-days"]
 ];
 const actions = [

@@ -9,7 +9,7 @@ export const sections = {
   slides: "Hero slides",
   programmes: "Programmes",
   projects: "Projects",
-  founders: "Founders",
+  founders: "People profiles",
   partners: "Partners",
   news: "News",
   media: "Media library",
@@ -45,6 +45,12 @@ export const fields = {
   ],
   pages: ["meta_title", "description", "og_image"],
   flags: [],
+};
+export const profilePages = {
+  "our-founders": "Our Founders",
+  "our-team": "Our Team",
+  "youth-advisory": "Youth Advisory",
+  "board-members": "Board Members",
 };
 export const blockTypes = [
   "rich_text",

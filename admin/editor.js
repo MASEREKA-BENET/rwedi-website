@@ -1,5 +1,5 @@
 import { button } from "./button.js";
-import { blockTypes, el, fields, ordered, root, safeUrl } from "../js/cms.js";
+import { blockTypes, el, fields, ordered, profilePages, root, safeUrl } from "../js/cms.js";
 import {
   blockFields,
   renderArticle,
@@ -227,7 +227,7 @@ export async function editRecord(row, rows, save, isNew) {
             (row.kind === "pages" ? "page" : row.title || "item"),
     ),
   );
-  const title = field(body, "Title", draft.title, (v) => (draft.title = v));
+  const title = field(body, row.kind === "founders" ? "Person’s name" : "Title", draft.title, (v) => (draft.title = v));
   title.required = true;
   title.maxLength = 300;
   if (!["settings", "flags"].includes(row.kind)) {
@@ -266,6 +266,14 @@ export async function editRecord(row, rows, save, isNew) {
     publishing.addEventListener("input", updateState);
     updateState();
     body.append(publishing);
+  }
+  if (row.kind === "founders") {
+    draft.data.profilePage ||= "our-founders";
+    const select = field(body, "Profile page", "", (v) => draft.data.profilePage = v, "text", []);
+    for (const [slug, label] of Object.entries(profilePages))
+      select.append(new Option(label, slug));
+    select.value = draft.data.profilePage;
+    field(body, "Role or position", draft.data.role, (v) => draft.data.role = v);
   }
   if (row.kind === "activities") {
     field(body, "Activity date", draft.data.date, (v) => draft.data.date = v, "date").required = true;
@@ -313,6 +321,8 @@ export async function editRecord(row, rows, save, isNew) {
         (v) => (draft.data.image = v),
         rows,
       );
+    else if (row.kind === "founders" && key === "body")
+      field(body, "Biography", draft.data.body, (v) => draft.data.body = v, "long");
     else dataField(body, draft.data, key, rows);
   }
   if (row.kind === "slides") dataField(body, draft.data, "headline", rows);
