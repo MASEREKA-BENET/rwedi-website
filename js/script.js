@@ -14,7 +14,16 @@
   const assetSrc = src => new URL(src, new URL(inHtmlDirectory ? '../' : './', location.href)).href;
   const groups = [
     { title: 'Home', href: 'index.html' },
-    { title: 'About Us', href: 'about.html', items: [['Organisation Overview', 'about.html#overview'], ['Mission and Vision', 'about.html#mission-vision'], ['Our Founders', 'about.html#founders'], ['Governance', 'about.html#governance']] },
+    { title: 'About Us', href: 'about.html', items: [
+      ['Organisation Overview', 'about.html#overview'],
+      ['Mission and Vision', 'about.html#mission-vision'],
+      ['Our Founders', 'about.html#founders'],
+      ['Governance', 'about.html#governance'],
+      ['Our Team', 'about.html#founders'],
+      ['Youth Advisory', 'contact.html#contact-form'],
+      ['Board Members', 'about.html#governance'],
+      ['Our Networks', 'index.html#partners']
+    ] },
     { title: 'Our Projects', href: 'projects.html', items: [['Current Project', 'projects.html#current-project'], ['Project Details', 'projects.html#project-impact']] },
     { title: 'Our Programs', href: 'programmes.html', items: [['Agriculture and Food Security', 'programmes.html#agriculture'], ['Youth Empowerment', 'programmes.html#youth'], ['Education and Human Development', 'programmes.html#education'], ['Environment and Resilience', 'programmes.html#environment']] },
     { title: 'News & Updates', href: 'news.html', items: [['News', 'news.html#news'], ['Events', 'news.html#events'], ['Success Stories', 'news.html#success-stories']] },
