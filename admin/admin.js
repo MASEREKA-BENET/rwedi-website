@@ -19,6 +19,7 @@ const nav = document.querySelector("nav"),
   account = document.querySelector("#account");
 const groups = [
   ["Workspace", ["overview", "pages", "news", "media", "notifications"]],
+  ["People page photos", Object.keys(profilePages)],
   [
     "Site content",
     ["slides", "programmes", "projects", "founders", "partners", "activities"],
@@ -31,7 +32,7 @@ let section = "overview",
   search = "",
   filter = "All",
   busy = false;
-const names = { overview: "Overview", ...sections };
+const names = { overview: "Overview", ...sections, ...profilePages };
 const adminOnly = ["settings", "flags", "navigation", "staff", "activity"];
 const menu = document.querySelector("#menu"),
   sidebar = document.querySelector("#sidebar");
@@ -89,18 +90,20 @@ async function edit(row, isNew = false) {
   );
 }
 function create() {
+  const peoplePage = Object.hasOwn(profilePages, section);
+  const kind = peoplePage ? "founders" : section;
   if (section === "staff")
     return edit({ user_id: "", role: "editor", enabled: true }, true);
   return edit(
     {
       id: crypto.randomUUID(),
-      kind: section,
+      kind,
       title: "",
       slug: "",
       visible: !["pages", "news", "activities"].includes(section),
       publish_at: null,
-      position: (ordered(state.records, section).at(-1)?.position || 0) + 10,
-      data: section === "pages" ? { blocks: [], nav: true } : {},
+      position: (ordered(state.records, kind).at(-1)?.position || 0) + 10,
+      data: peoplePage ? { profilePage: section } : section === "pages" ? { blocks: [], nav: true } : {},
     },
     true,
   );
@@ -221,6 +224,36 @@ function rowView(r, all) {
   line.append(actions);
   return line;
 }
+function peoplePageLinks() {
+  const panel = el("section", null, "panel");
+  panel.append(el("h2", "People page photos"));
+  const links = el("div", null, "compact");
+  for (const [slug, label] of Object.entries(profilePages))
+    links.append(button(label, () => go(slug)));
+  panel.append(links);
+  return panel;
+}
+function peoplePage() {
+  heading(profilePages[section], button("Add person and photo", create, "primary"));
+  const people = ordered(state.records, "founders")
+    .filter(r => (r.data.profilePage || "our-founders") === section);
+  const list = el("div", null, "list");
+  for (const person of people) {
+    const row = el("div", null, "row");
+    const src = safeUrl(person.data.image, true);
+    if (src) {
+      const img = el("img", null, "thumb");
+      img.src = src;
+      img.alt = person.data.alt || "";
+      row.append(img);
+    }
+    row.append(el("b", person.title), el("small", person.data.profilePage ? phase(person) : "Save to show on this page"),
+      button("Edit photo and details", () => edit(person)));
+    list.append(row);
+  }
+  if (!people.length) list.append(el("p", "Choose Add person and photo to fill the first card.", "empty"));
+  view.append(list);
+}
 function overview() {
   heading("Website overview");
   const [welcome, ...panels] = workspace.overviewPanels(state, identity, role === "admin", go, create, phase);
@@ -251,7 +284,7 @@ function overview() {
       ),
     );
   hero.append(copy);
-  view.append(hero);
+  view.append(hero, peoplePageLinks());
   view.append(...panels);
   const panel = el("section", null, "panel");
   panel.append(el("h2", "Website pages"));
@@ -310,6 +343,11 @@ function draw() {
     overview();
     return;
   }
+  if (Object.hasOwn(profilePages, section)) {
+    peoplePage();
+    return;
+  }
+  if (section === "pages" || section === "founders") view.append(peoplePageLinks());
   if (section === "notifications") {
     async function refresh() {
       notify("Loading notifications...");
