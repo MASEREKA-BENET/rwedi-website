@@ -85,7 +85,8 @@ for slug, title in (("home","Home"),("about","About Us"),("projects","Our Projec
     main = find(tree, ["main"])
     blocks = []
     for idx, section in enumerate(n for n in main[2] if isinstance(n,list)):
-        key = slug+"-"+str(idx)
+        # Keep existing CMS template IDs after removing the home-6 founders section.
+        key = slug+"-"+str(idx + 1 if slug == "home" and idx >= 6 else idx)
         block = template(section,key,path)
         block["title"] = words(find(section,["h1","h2"])).strip() or title
         blocks.append(block)
