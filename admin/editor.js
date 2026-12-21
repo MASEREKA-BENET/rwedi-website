@@ -227,9 +227,13 @@ export async function editRecord(row, rows, save, isNew) {
             (row.kind === "pages" ? "page" : row.title || "item"),
     ),
   );
-  const title = field(body, row.kind === "founders" ? "Person’s name" : "Title", draft.title, (v) => (draft.title = v));
+  const title = field(body, row.kind === "founders" ? "Full name" : "Title", draft.title, (v) => (draft.title = v));
   title.required = true;
   title.maxLength = 300;
+  if (row.kind === "founders") {
+    const position = field(body, "Position or title", draft.data.role, (v) => draft.data.role = v);
+    position.placeholder = "e.g. Board Chair";
+  }
   if (!["settings", "flags"].includes(row.kind)) {
     const slug = field(body, "URL name", draft.slug, (v) => (draft.slug = v));
     slug.required = true;
@@ -273,7 +277,6 @@ export async function editRecord(row, rows, save, isNew) {
     for (const [slug, label] of Object.entries(profilePages))
       select.append(new Option(label, slug));
     select.value = draft.data.profilePage;
-    field(body, "Role or position", draft.data.role, (v) => draft.data.role = v);
   }
   if (row.kind === "activities") {
     field(body, "Activity date", draft.data.date, (v) => draft.data.date = v, "date").required = true;
