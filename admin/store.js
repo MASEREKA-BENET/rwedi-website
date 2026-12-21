@@ -47,6 +47,12 @@ export async function read() {
   ]);
   return (state = { records, staff, activity, inquiries, months });
 }
+function availableSlug(base, taken) {
+  let slug = base;
+  for (let suffix = 2; taken.has(slug); suffix++) slug = base + "-" + suffix;
+  return slug;
+}
+const slugConflict = "This URL name is already used in this section. Choose another URL name.";
 export async function mutate(table, row, old, remove = false) {
   const name = table === "staff" ? "staff" : "records",
     key = table === "staff" ? "user_id" : "id";
@@ -57,14 +63,11 @@ export async function mutate(table, row, old, remove = false) {
     if (old && (i < 0 || JSON.stringify(old) !== JSON.stringify(list[i])))
       throw Error("This record changed. Reload before saving.");
     if (!old && i !== -1) throw Error("This record already exists.");
-    if (
-      name === "records" &&
-      !remove &&
-      list.some(
-        (r) => r.id !== row.id && r.kind === row.kind && r.slug === row.slug,
-      )
-    )
-      throw Error("This URL is already in use.");
+    if (name === "records" && !remove) {
+      const taken = new Set(list.filter(r => r.id !== row.id && r.kind === row.kind).map(r => r.slug));
+      if (old && taken.has(row.slug)) throw Error(slugConflict);
+      if (!old) row = { ...row, slug: availableSlug(row.slug, taken) };
+    }
     if (name === "records" && !remove) {
       row = {...row, updated_at: new Date().toISOString()};
       if (row.kind === "news" && row.visible && !row.first_published_at)
@@ -87,7 +90,7 @@ export async function mutate(table, row, old, remove = false) {
     });
     localStorage.setItem(localKey, JSON.stringify(next));
     state = next;
-    return;
+    return row;
   }
   if (table === "staff" && remove) {
     const removed = await api("rpc/cms_remove_staff", {
@@ -104,11 +107,38 @@ export async function mutate(table, row, old, remove = false) {
   }
   const payload = { ...row };
   delete payload.updated_at;
-  const result = await api(path, {
-    method: remove ? "DELETE" : old ? "PATCH" : "POST",
-    body: remove ? undefined : payload,
-    staff: true,
-  });
-  if (!result.length)
-    throw Error("The record changed or access expired. Reload before saving.");
+  const creatingContent = table === "content" && !old && !remove;
+  const taken = new Set();
+  if (creatingContent) {
+    for (const item of state?.records || [])
+      if (item.kind === row.kind) taken.add(item.slug);
+    payload.slug = availableSlug(row.slug, taken);
+  }
+  if (old && table === "content") {
+    delete payload.id;
+    delete payload.kind;
+  }
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let result;
+    try {
+      result = await api(path, {
+        method: remove ? "DELETE" : old ? "PATCH" : "POST",
+        body: remove ? undefined : payload,
+        staff: true,
+      });
+    } catch (error) {
+      if (error.code !== "23505" || table !== "content") throw error;
+      if (!error.message.includes("cms_content_kind_slug_key"))
+        throw Error("This item already exists. Refresh the dashboard and open it to edit.");
+      if (!creatingContent) throw Error(slugConflict);
+      // Another writer can claim a candidate after the dashboard loaded.
+      taken.add(payload.slug);
+      payload.slug = availableSlug(row.slug, taken);
+      continue;
+    }
+    if (!result?.length)
+      throw Error("The record changed or access expired. Reload before saving.");
+    return result[0];
+  }
+  throw Error("Several items are using this URL name. Refresh the dashboard or choose another name.");
 }

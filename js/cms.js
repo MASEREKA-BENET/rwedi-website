@@ -155,7 +155,9 @@ export async function api(
   });
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
-    throw Error(e.message || "Request failed (" + r.status + ")");
+    const error = Error(e.message || "Request failed (" + r.status + ")");
+    error.code = e.code;
+    throw error;
   }
   return r.status === 204 ? null : r.json();
 }

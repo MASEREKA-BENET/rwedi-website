@@ -70,10 +70,16 @@ async function save(row, old, remove = false) {
   if (busy) throw Error("A change is already being saved.");
   busy = true;
   try {
-    await mutate(section === "staff" ? "staff" : "content", row, old, remove);
-    state = await read();
+    const saved = await mutate(row.kind ? "content" : "staff", row, old, remove);
+    try {
+      state = await read();
+    } catch {
+      notify("Your change was saved. Refresh the dashboard to see the latest records.");
+      return;
+    }
     draw();
-    notify(remove && row.user_id ? "Dashboard access removed." : remove ? "Item removed." : "Changes saved.");
+    notify(remove && row.user_id ? "Dashboard access removed." : remove ? "Item removed." :
+      !old && row.kind ? "Item created. URL name: " + saved.slug : "Changes saved.");
   } finally {
     busy = false;
   }
