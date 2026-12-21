@@ -59,12 +59,14 @@ export async function loadContent() {
       if (block.visible !== false)
         fragment.append(renderBlock(block, rows, lib));
     main.replaceChildren(fragment);
-  } else {
+  } else if (!main.hasAttribute("data-about-topic")) {
     main.replaceChildren(el("h1", "Page unavailable", "section-heading"));
   }
+  const staticTopic = main.hasAttribute("data-about-topic");
   document.title =
-    story?.title || page?.data.meta_title || page?.title || "Page unavailable";
-  const desc = story?.data?.summary || page?.data.description || "";
+    story?.title || page?.data.meta_title || page?.title || (staticTopic ? document.title : "Page unavailable");
+  const desc = story?.data?.summary || page?.data.description ||
+    (staticTopic ? document.querySelector("meta[name=description]")?.content : "") || "";
   document
     .querySelector("meta[name=description]")
     ?.setAttribute("content", desc);

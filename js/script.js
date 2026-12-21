@@ -15,14 +15,14 @@
   const groups = [
     { title: 'Home', href: 'index.html' },
     { title: 'About Us', href: 'about.html', items: [
-      ['Organisation Overview', 'about.html#overview'],
-      ['Mission and Vision', 'about.html#mission-vision'],
-      ['Our Founders', 'about.html#founders'],
-      ['Governance', 'about.html#governance'],
-      ['Our Team', 'about.html#founders'],
-      ['Youth Advisory', 'contact.html#contact-form'],
-      ['Board Members', 'about.html#governance'],
-      ['Our Networks', 'index.html#partners']
+      ['Organisation Overview', 'organisation-overview.html'],
+      ['Mission and Vision', 'mission-and-vision.html'],
+      ['Our Founders', 'our-founders.html'],
+      ['Governance', 'governance.html'],
+      ['Our Team', 'our-team.html'],
+      ['Youth Advisory', 'youth-advisory.html'],
+      ['Board Members', 'board-members.html'],
+      ['Our Networks', 'our-networks.html']
     ] },
     { title: 'Our Projects', href: 'projects.html', items: [['Current Project', 'projects.html#current-project'], ['Project Details', 'projects.html#project-impact']] },
     { title: 'Our Programs', href: 'programmes.html', items: [['Agriculture and Food Security', 'programmes.html#agriculture'], ['Youth Empowerment', 'programmes.html#youth'], ['Education and Human Development', 'programmes.html#education'], ['Environment and Resilience', 'programmes.html#environment']] },
