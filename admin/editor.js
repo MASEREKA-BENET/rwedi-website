@@ -65,6 +65,7 @@ const names = {
   label: "Button label",
   whatsapp: "WhatsApp number",
   footer_year: "Footer copyright year",
+  profile_pdf_url: "Organisational profile PDF link",
   src: "Image URL",
   href: "Link destination",
 };
@@ -203,6 +204,7 @@ function dataField(parent, obj, key, rows) {
       : "text",
     key === "location" ? ["header", "footer"] : undefined,
   );
+  if (key === "profile_pdf_url") input.placeholder = "docs/Organisational Profile.pdf";
   if (key === "footer_year") {
     input.inputMode = "numeric";
     input.pattern = "[1-9][0-9]{3}";
@@ -334,7 +336,7 @@ export async function editRecord(row, rows, save, isNew) {
   onSave = async () => {
     if (draft.data.image && !draft.data.alt?.trim())
       throw Error("Add an image description before saving.");
-    for (const key of ["url", "logo", "og_image", "image", "login_image"])
+    for (const key of ["url", "logo", "og_image", "image", "login_image", "profile_pdf_url"])
       if (draft.data[key] && !safeUrl(draft.data[key], key !== "url"))
         throw Error("Enter a valid " + key + " address.");
     for (const b of draft.data.blocks || []) {

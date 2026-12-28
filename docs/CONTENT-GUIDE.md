@@ -16,3 +16,11 @@ In **News**, enter a headline, summary and optional cover. Build the article wit
 The image picker resizes photos to a maximum of 1600 pixels on the longest side and encodes JPEG before sending the file. It shows the dimensions and compressed size. The media library picker can reuse an existing upload.
 
 Administrators can replace the login screen photograph in **Site settings ? Sign-in photograph**. The **Site logo** is also used on the sign-in screen.
+
+## Profile document, partners and newsletter requests
+
+Administrators can change **Site settings → Organisational profile PDF link** to an existing public document URL. Leaving it blank uses the organisational profile PDF bundled with the website. The media library accepts photos. Host a replacement PDF before entering its link.
+
+Visible partner records appear in the homepage partnerships section and on **Our Networks**. Published stories appear in the Stories archive and the homepage preview when the news feature is enabled.
+
+Newsletter requests appear in the existing administrator inbox with the subject **Newsletter subscription**. Staff process the requests there. The website records the request and displays confirmation after the inbox accepts it.

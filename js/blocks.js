@@ -48,11 +48,13 @@ export function renderArticle(row) {
 function build(tree, values, defaults) {
   if (typeof tree === "string") return document.createTextNode(tree);
   if (!Array.isArray(tree))
-    return document.createTextNode(values[tree.field] ?? "");
+    return document.createTextNode(values[tree.field] ?? defaults[tree.field]?.value ?? "");
   const [tag, attributes, children] = tree,
     node = el(tag);
   for (const [key, ref] of Object.entries(attributes)) {
-    const v = ref && typeof ref === "object" ? values[ref.field] : ref;
+    const v = ref && typeof ref === "object" ? values[ref.field] ?? defaults[ref.field]?.value : ref;
+    if (key === "href" && v !== defaults[ref.field]?.value)
+      node.dataset.pageLink = "true";
     if (tag === "img" && key === "src" && v !== defaults[ref.field]?.value)
       node.dataset.pageImage = "true";
     if (key === "src" || key === "href") {
@@ -112,7 +114,10 @@ export function fillProfileCards(grid, profiles) {
 function collectionCard(row) {
   const article = el("article", null, "info-panel");
   if (row.data.image) article.append(photo(row.data.image, row.data.alt));
-  article.append(el("h3", row.title));
+  if (row.kind === "projects" && row.data.status)
+    article.append(el("span", row.data.status, "status-label"));
+  article.append(el("h3", row.kind === "slides" && row.data.headline || row.title));
+  if (row.kind === "founders" && row.data.role) article.append(el("p", row.data.role));
   text(article, row.data.summary || row.data.body);
   if (row.kind === "news")
     article.append(
@@ -279,9 +284,21 @@ function syncCollections(node, rows) {
         text(fragment, d.body);
         anchor.replaceWith(fragment);
       }
-      if (d.status && card.querySelector(".status-label"))
+      if (d.status && d.status !== seed.status && card.querySelector(".status-label"))
         card.querySelector(".status-label").textContent = d.status;
-      if (selector === ".programme-card")
+      if (custom && kind === "projects") {
+        if (selector === ".project-feature") card.id = r.slug;
+        card.querySelector(".project-facts")?.remove();
+        if (!d.status) card.querySelector(".status-label")?.remove();
+        // A newly created project has no seed-specific contact action or facts.
+        card.querySelector(".project-copy a,.feature-project-copy a")?.remove();
+      }
+      if (selector === ".feature-project" && custom) {
+        const url = new URL("html/projects.html", root);
+        url.hash = r.slug;
+        card.querySelector(".feature-project-copy")?.append(link("View project details", url.href));
+      }
+      if (selector === ".programme-card" && (custom || !card.dataset.pageLink))
         card.href = new URL("html/programmes.html#" + r.slug, root).href;
       if (selector === ".programme-detail") card.id = r.slug;
       if (kind === "slides") {

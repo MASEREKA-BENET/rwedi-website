@@ -3,6 +3,7 @@ import jpeg from "jpeg-js";
 const bucket = "raanetmedia";
 const allowed = new Set([
   "https://masereka-benet.github.io",
+  "https://rwedi-website.onrender.com",
   "http://localhost:10000",
   "http://127.0.0.1:10000",
   ...(process.env.SITE_ORIGINS || "").split(",").filter(Boolean),

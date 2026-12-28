@@ -10,7 +10,9 @@ An administrator opens **Staff access → Grant access**, enters the staff email
 
 ## Site deployment
 
-`npm run build` creates the static site in `dist/`, including `admin/` and the generic page shell under `p/`. Render builds this folder; Vercel's configured output is also `dist/`. On GitHub Pages the site can be served from the repository subpath. Keep the public assets, scripts and directories together. Register each new origin with Neon Auth, the Data API CORS settings and the two Functions before publishing there. The checked-in public endpoints point to development. For a production release, provision a production branch, verify its roles, storage and Functions, then change all four public endpoints together.
+`npm run build` creates the static site in `dist/`, including `admin/` and the generic page shell under `p/`. Render builds this folder; Vercel's configured output is also `dist/`. On GitHub Pages the site can be served from the repository subpath. Keep the public assets, scripts and directories together. Register each new origin with Neon Auth, the Data API CORS settings and the two Functions before publishing there. The approved production website is `https://rwedi-website.onrender.com`. All four public endpoints intentionally use the Neon branch named `development` (`br-odd-moon-bgoj71gj`), which contains the accepted CMS records. Render builds Git branch `main`; the Neon branch named `main` is separate. A frontend release uses the existing backend and requires no database migration or reseeding.
+
+Both Functions use `NEON_DATA_API_URL`. The staff Function also uses `NEON_BRANCH_ID`, `PROJECT_ID`, and the secret `IDENTITY_PROVISIONING_KEY`. Media uses `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` for the existing `raanetmedia` bucket. Both Functions accept optional additional exact origins in `SITE_ORIGINS`. Keep secret values in Neon.
 
 ## Database and recovery
 

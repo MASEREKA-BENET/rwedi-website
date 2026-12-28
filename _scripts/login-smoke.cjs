@@ -66,8 +66,15 @@ const path = require("node:path");
       if (new URL(req.url()).pathname.endsWith("/cms_content")) {
         if (req.method() === "GET") return route.fulfill({json:records});
         const row = req.postDataJSON();
-        const i = records.findIndex(r => r.id === row.id);
-        if (i < 0) records.push(row); else records[i] = row;
+        if (req.method() === "PATCH") {
+          const id = new URL(req.url()).searchParams.get("id");
+          const existing = records.find(r => "eq." + r.id === id);
+          assert.ok(existing);
+          Object.assign(existing, row);
+          return route.fulfill({json:[existing]});
+        }
+        assert.equal(req.method(), "POST");
+        records.push(row);
         return route.fulfill({json:[row]});
       }
       await route.fulfill({json:check ? "admin" : []});
@@ -127,6 +134,19 @@ const path = require("node:path");
     await inquiryForm.locator("[name=message]").fill("Discuss a workshop");
     await inquiryForm.getByRole("button",{name:"Send directly to RAANET"}).click();
     await page.getByText("RAANET received your message.").waitFor();
+    assert.equal(inquiries.length, 1);
+    assert.equal(inquiries[0].message, "Discuss a workshop");
+    // Inspect the Gmail draft locally without sending mail to anyone.
+    await page.route("https://mail.google.com/**", route => route.fulfill({body:"Draft preview"}));
+    await inquiryForm.locator("[name=name]").fill("Draft visitor");
+    await inquiryForm.locator("[name=email]").fill("draft@example.invalid");
+    await inquiryForm.locator("[name=message]").fill("Draft enquiry");
+    const draftRequest = page.waitForRequest("https://mail.google.com/**");
+    await inquiryForm.locator("button[type=submit]").click();
+    const draft = new URL((await draftRequest).url()).searchParams;
+    assert.equal(draft.get("to"), records.find(r => r.kind === "settings").data.email);
+    assert.match(draft.get("body"), /Draft enquiry/);
+    assert.equal(inquiries.length, 1);
     await page.goto(base + "/rwedi-website/admin/#notifications");
     await page.getByText("Partnership · Test visitor").click();
     await page.getByRole("button",{name:"Mark reviewed"}).click();
@@ -143,7 +163,20 @@ const path = require("node:path");
     await otherRow.getByRole("button",{name:"Delete"}).click();
     await page.getByText("Dashboard access removed.").waitFor();
     assert.equal(await otherRow.count(),0);
-    for (const [section, title] of [["News", "Workshop"], ["Founders", "Enos Kabale"]]) {
+    for (const [section, kind, path] of [["Programmes","programmes","programmes"],["Projects","projects","projects"]]) {
+      const record = records.find(r => r.kind === kind);
+      await page.locator("nav").getByRole("button", { name:section, exact:true }).click();
+      await page.locator(".row").filter({hasText:record.title}).getByRole("button", {name:"Edit",exact:true}).click();
+      const title = record.title + " (review)";
+      await dialog.getByLabel("Title", {exact:true}).fill(title);
+      await dialog.getByRole("button",{name:"Save changes"}).click();
+      await dialog.waitFor({state:"hidden"});
+      await page.goto(base + "/rwedi-website/html/" + path + ".html");
+      await page.getByRole("heading",{name:title,exact:true}).waitFor();
+      await page.goto(base + "/rwedi-website/admin/");
+      await page.getByRole("heading",{name:"Website overview"}).waitFor();
+    }
+    for (const [section, title] of [["News", "Workshop"], ["People profiles", "Enos Kabale"]]) {
       await page.locator("nav").getByRole("button", {name:section, exact:true}).click();
       if (section === "News") {
         await page.getByRole("button", {name:"Add article"}).click();

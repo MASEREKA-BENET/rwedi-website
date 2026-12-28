@@ -414,6 +414,10 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 
 ### Implemented checkpoint
 
+- The existing site settings record supports an optional `profile_pdf_url` for the homepage resource. The bundled organisational profile remains the default. Our Networks uses the published partners collection. Newsletter requests use the existing inquiry RPC and administrator inbox. Duplicate prevention lasts for the open page. Mailing-list membership and delivery require separate capabilities.
+
+- Public pages render the ordered blocks from the published snapshot. The redesign adds presentation to the existing templates. Published record images take priority over temporary artwork. Static navigation and form submissions initialize while the anonymous token and snapshot load, with a combined 12-second deadline. Community activities remain staff-only.
+
 - The organizational overview reads the existing staff-authorized snapshot. Community activities are private CMS records. Migration 004 adds an administrator inbox, classified audit entries, publication timestamps and monthly update totals. Public contact forms support direct submission alongside Gmail drafts. The browser checks the public homepage before reporting availability. Earlier audit rows retain their original labels.
 
 - Six public routes were inventoried. Home contains nine sections, About five, and Programmes, Projects, News and Contact two each. The original HTML remains the outage fallback. The seed generator inventories text, image and link fields from those sections. The original contact flow opens a Gmail draft.
@@ -432,6 +436,8 @@ Work in order. Each phase ends with its acceptance checks passing, an updated DE
 
 | Date | Change | Reason | By |
 |---|---|---|---|
+| 2026-12-27 | Connected profile links, published partners and newsletter intake to the existing CMS | Keep one settings record and reuse the staff inbox without a database migration | Codex |
+| 2026-12-27 | Integrated the public redesign with published page blocks and collection records | Preserve dashboard edits, publication controls and existing media across the public site | Codex |
 | 2026-12-16 | Added the organizational workspace, private community activities and inquiry notifications | Give staff operational reporting using the existing Neon backend and permissions | Codex |
 | 2026-12-10 | Added per-page background management, direct compressed image replacement, and structured article composition with shared preview and public rendering | Staff can update individual placements and write illustrated stories from the dashboard | Codex |
 | 2026-12-10 | Implemented a six-page CMS checkpoint and provisioned the development backend; see Section 14 for verified scope | Reconcile the original proposal with the repository and record live release checks | Codex |

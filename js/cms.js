@@ -35,6 +35,7 @@ export const fields = {
     "name",
     "logo",
     "login_image",
+    "profile_pdf_url",
     "email",
     "phone",
     "whatsapp",

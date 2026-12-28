@@ -67,7 +67,8 @@ const assert = require("node:assert/strict");
     await page.getByRole("heading", { name: "Community events" }).waitFor();
     await page.getByText("New workshop dates.").waitFor();
     await page.goto(origin + "/");
-    await page.locator(".hero-slide").first().waitFor({ state: "attached" });
+    // The fallback also has a hero slide. Wait for the seeded CMS snapshot.
+    await page.waitForFunction(() => !!document.body.dataset.contactEmail);
     assert.equal(await page.locator(".programme-card").count(), 4);
     await page.goto(origin + "/html/about.html");
     await page.waitForFunction(() => document.body.dataset.contactEmail);

@@ -1,35 +1,35 @@
 (async () => {
-  let finishContent;
-  if (location.protocol !== "file:") {
-    try { finishContent = await (await import("./content.js")).loadContent(); }
-    catch (error) { console.warn("Using the static RAANET page.", error.message); }
-  }
+  const contentReady = location.protocol === "file:" ? null :
+    import("./content.js").then(module => module.loadContent()).catch(error => {
+      console.warn("Using the static RAANET page.", error.message);
+    });
   const nav = document.querySelector('.site-nav');
   const menuButton = document.querySelector('.menu-toggle');
   const current = window.location.pathname.split('/').pop() || 'index.html';
   const inHtmlDirectory = window.location.pathname.split('/').slice(-2, -1)[0] === 'html' || location.pathname.includes('/p/');
-  const siteHref = href => inHtmlDirectory
-    ? (href.startsWith('index.html') ? `../${href}` : href)
-    : (href.startsWith('index.html') ? href : `html/${href}`);
+  const siteHref = href => new URL(href.startsWith('index.html') ? href : 'html/' + href,
+    new URL(inHtmlDirectory ? '../' : './', location.href)).href;
   const assetSrc = src => new URL(src, new URL(inHtmlDirectory ? '../' : './', location.href)).href;
   const groups = [
     { title: 'Home', href: 'index.html' },
     { title: 'About Us', href: 'about.html', items: [
-      ['Organisation Overview', 'organisation-overview.html'],
-      ['Mission and Vision', 'mission-and-vision.html'],
+      ['Who We Are', 'about.html#overview'],
+      ['Mission and Vision', 'about.html#mission-vision'],
+      ['Our Values', 'mission-and-vision.html'],
       ['Our Founders', 'our-founders.html'],
+      ['Organisation Overview', 'organisation-overview.html'],
       ['Governance', 'governance.html'],
       ['Our Team', 'our-team.html'],
       ['Youth Advisory', 'youth-advisory.html'],
       ['Board Members', 'board-members.html'],
       ['Our Networks', 'our-networks.html']
     ] },
-    { title: 'Our Projects', href: 'projects.html', items: [['Current Project', 'projects.html#current-project'], ['Project Details', 'projects.html#project-impact']] },
-    { title: 'Our Programs', href: 'programmes.html', items: [['Agriculture and Food Security', 'programmes.html#agriculture'], ['Youth Empowerment', 'programmes.html#youth'], ['Education and Human Development', 'programmes.html#education'], ['Environment and Resilience', 'programmes.html#environment']] },
-    { title: 'News & Updates', href: 'news.html', items: [['News', 'news.html#news'], ['Events', 'news.html#events'], ['Success Stories', 'news.html#success-stories']] },
-    { title: 'Our Partners', href: 'index.html#partners', items: [['Partnership approach', 'index.html#partners'], ['Become a Partner', 'contact.html#partner']] },
-    { title: 'Contact Us', href: 'contact.html' },
-    { title: 'Support RAANET', href: 'contact.html#get-involved', cta: true }
+    { title: 'Programmes', href: 'programmes.html' },
+    { title: 'Projects', href: 'projects.html' },
+    { title: 'Stories', href: 'news.html' },
+    { title: 'Resources', href: 'index.html#resources' },
+    { title: 'Contact', href: 'contact.html' },
+    { title: 'Get Involved', href: 'contact.html#get-involved', cta: true }
   ];
 
   if (nav) {
@@ -69,6 +69,73 @@
     document.addEventListener('click', event => { if (!nav.contains(event.target) && !menuButton.contains(event.target)) closeMenu(); });
   }
 
+  const openProgramme = () => {
+    const card = document.getElementById(location.hash.slice(1));
+    const details = card?.querySelector(".programme-accordion");
+    if (details) details.open = true;
+  };
+  window.addEventListener("hashchange", openProgramme);
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!form.matches('[data-email-form]')) return;
+    event.preventDefault();
+    const status = form.querySelector('[aria-live="polite"]');
+    if (!form.reportValidity()) { if (status) status.textContent = 'Please check the required fields and try again.'; return; }
+    const data = new FormData(form);
+    const reason = data.get('subject') || 'General enquiry';
+    const subject = `Website enquiry: ${reason}`;
+    const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\nReason: ${reason}\n\nMessage:\n${data.get('message')}`;
+    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(document.body.dataset.contactEmail || 'rwedi.info@gmail.com')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (status) status.textContent = 'Opening Gmail with your message ready. Review it and click Send.';
+    window.location.href = gmailComposeUrl;
+  });
+  const receivedNewsletterRequests = new Set();
+  document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (!form.matches('[data-inquiry-form="newsletter"]')) return;
+    event.preventDefault();
+    const submit = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('.form-status');
+    const input = form.elements.email;
+    if (submit.disabled || !form.reportValidity()) return;
+    const email = input.value.trim();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      status.textContent = 'Enter a complete email address, such as name@example.org.';
+      input.focus();
+      return;
+    }
+    const key = email.toLowerCase();
+    if (receivedNewsletterRequests.has(key)) {
+      status.textContent = 'Your request for this address was already received on this page.';
+      return;
+    }
+    submit.disabled = true;
+    input.readOnly = true;
+    status.textContent = 'Sending your request...';
+    try {
+      const { api } = await import('./cms.js');
+      const received = await api('rpc/cms_send_inquiry', {
+        method: 'POST', signal: AbortSignal.timeout(15000), body: {
+          sender_name: 'Newsletter subscriber',
+          sender_email: email,
+          reason: 'Newsletter subscription',
+          body_text: 'Please add me to RAANET newsletter updates.'
+        }
+      });
+      if (received !== true) throw Error('Request not confirmed');
+      receivedNewsletterRequests.add(key);
+      form.reset();
+      status.textContent = 'Thank you. Your newsletter request was sent to the RAANET staff inbox for review.';
+    } catch {
+      status.textContent = 'We could not confirm receipt. Please try again later or contact RAANET.';
+    } finally {
+      input.readOnly = false;
+      submit.disabled = false;
+    }
+  });
+
+  const finishContent = await contentReady;
   const hero = document.querySelector('.hero');
   const slides = hero ? Array.from(hero.querySelectorAll('.hero-slide')) : [];
   if (slides.length) {
@@ -184,27 +251,18 @@
     const data = new FormData(form);
     try {
       const { api } = await import('./cms.js');
-      await api('rpc/cms_send_inquiry', {method:'POST', body:{
+      const received = await api('rpc/cms_send_inquiry', {method:'POST', signal: AbortSignal.timeout(15000), body:{
         sender_name:data.get('name'), sender_email:data.get('email'),
         reason:data.get('subject') || 'General enquiry', body_text:data.get('message')
       }});
+      if (received !== true) throw Error('Receipt unconfirmed');
       form.reset();
       feedback.textContent = 'RAANET received your message.';
     } catch {
       feedback.textContent = 'Delivery could not be confirmed. You can also use the email draft option.';
     } finally { direct.disabled = false; }
   };
-  if (form) form.addEventListener('submit', event => {
-    event.preventDefault();
-    const status = form.querySelector('[aria-live="polite"]');
-    if (!form.reportValidity()) { if (status) status.textContent = 'Please check the required fields and try again.'; return; }
-    const data = new FormData(form);
-    const reason = data.get('subject') || 'General enquiry';
-    const subject = `Website enquiry: ${reason}`;
-    const body = `Name: ${data.get('name')}\nEmail: ${data.get('email')}\nReason: ${reason}\n\nMessage:\n${data.get('message')}`;
-    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(document.body.dataset.contactEmail || 'rwedi.info@gmail.com')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    if (status) status.textContent = 'Opening Gmail with your message ready. Review it and click Send.';
-    window.location.href = gmailComposeUrl;
+
   });
-  });
+
 })();
