@@ -5,7 +5,6 @@
     });
   const nav = document.querySelector('.site-nav');
   const menuButton = document.querySelector('.menu-toggle');
-  const current = window.location.pathname.split('/').pop() || 'index.html';
   const inHtmlDirectory = window.location.pathname.split('/').slice(-2, -1)[0] === 'html' || location.pathname.includes('/p/');
   const siteHref = href => new URL(href.startsWith('index.html') ? href : 'html/' + href,
     new URL(inHtmlDirectory ? '../' : './', location.href)).href;
@@ -29,44 +28,100 @@
     { title: 'Stories', href: 'news.html' },
     { title: 'Resources', href: 'index.html#resources' },
     { title: 'Contact', href: 'contact.html' },
-    { title: 'Get Involved', href: 'contact.html#get-involved', cta: true }
+    { title: 'Support RAANET', href: 'contact.html#get-involved', cta: true }
   ];
 
   if (nav) {
     nav.innerHTML = groups.map((group, index) => {
-      const active = current === group.href.split('#')[0] && !group.href.includes('#') && !group.cta;
-      const itemLinks = group.items ? `<div class="nav-dropdown" id="nav-dropdown-${index}">${group.items.map(([label, href]) => `<a href="${siteHref(href)}">${label}</a>`).join('')}</div>` : '';
-      return `<div class="nav-item${group.items ? ' has-dropdown' : ''}${group.cta ? ' nav-support' : ''}"><a class="nav-link${group.cta ? ' nav-cta' : ''}" href="${siteHref(group.href)}"${active ? ' aria-current="page"' : ''}${group.items ? ` aria-haspopup="true" aria-expanded="false" aria-controls="nav-dropdown-${index}"` : ''}>${group.title}${group.items ? '<span class="dropdown-chevron" aria-hidden="true"></span>' : ''}</a>${itemLinks}</div>`;
+      const submenuId = 'nav-dropdown-' + index;
+      const dropdown = group.items ? `<button class="nav-disclosure" type="button" aria-label="${group.title} submenu" aria-expanded="false" aria-controls="${submenuId}"><span class="dropdown-chevron" aria-hidden="true"></span></button><div class="nav-dropdown" id="${submenuId}" hidden>${group.items.map(([label, href]) => `<a href="${siteHref(href)}">${label}</a>`).join('')}</div>` : '';
+      return `<div class="nav-item${group.items ? ' has-dropdown' : ''}${group.cta ? ' nav-support' : ''}"><a class="nav-link${group.cta ? ' nav-cta' : ''}" href="${siteHref(group.href)}">${group.title}</a>${dropdown}</div>`;
     }).join('');
   }
 
-  const closeDropdowns = (except) => nav?.querySelectorAll('.has-dropdown > .nav-link').forEach(link => {
-    if (link !== except) { link.setAttribute('aria-expanded', 'false'); link.parentElement.classList.remove('dropdown-open'); }
-  });
-  nav?.querySelectorAll('.has-dropdown > .nav-link').forEach(link => {
-    link.addEventListener('click', event => {
-      if (window.matchMedia('(max-width: 1480px)').matches) {
+  const header = nav?.closest('.site-header');
+  const wordmark = header?.querySelector('.brand-name');
+  function formatWordmark() {
+    const name = wordmark?.textContent.trim();
+    const match = name?.match(/^(.+?)\s*\(([^()]+)\)$/);
+    if (!match) return;
+    const acronym = document.createElement('strong');
+    acronym.textContent = match[2];
+    const fullName = document.createElement('small');
+    fullName.textContent = match[1];
+    wordmark.replaceChildren(acronym, fullName);
+  }
+
+  function setDropdown(button, open) {
+    if (!button) return;
+    button.setAttribute('aria-expanded', String(open));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+  }
+  const openDropdown = () => nav?.querySelector('.nav-disclosure[aria-expanded="true"]');
+  function closeMenu() {
+    setDropdown(openDropdown(), false);
+    menuButton.setAttribute('aria-expanded', 'false');
+    nav.classList.remove('is-open');
+  }
+
+  function markCurrentLink() {
+    const path = url => url.pathname.replace(/\/index\.html$/, '/') + url.search;
+    const here = new URL(location.href);
+    const links = [...nav.querySelectorAll('a')];
+    const matches = links.filter(link => link.origin === here.origin && path(link) === path(here));
+    const active = matches.find(link => here.hash && link.hash === here.hash) || matches.find(link => !link.hash);
+    links.forEach(link => link.removeAttribute('aria-current'));
+    if (active) active.setAttribute('aria-current', active.hash ? 'location' : 'page');
+  }
+
+  function fitHeader() {
+    const wasCompact = header.classList.contains('compact-nav');
+    header.classList.remove('compact-nav');
+    const style = getComputedStyle(header);
+    const needed = nav.offsetWidth + header.querySelector('.brand').offsetWidth +
+      parseFloat(style.columnGap) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const compact = header.clientWidth < 1024 || needed > header.clientWidth;
+    header.classList.toggle('compact-nav', compact);
+    if (wasCompact !== compact) closeMenu();
+  }
+
+  if (header && menuButton) {
+    formatWordmark();
+    markCurrentLink();
+    fitHeader();
+    new ResizeObserver(fitHeader).observe(header);
+    document.fonts.ready.then(fitHeader);
+    window.addEventListener('hashchange', markCurrentLink);
+    window.addEventListener('pageshow', closeMenu);
+    menuButton.addEventListener('click', () => {
+      if (nav.classList.contains('is-open')) return closeMenu();
+      menuButton.setAttribute('aria-expanded', 'true');
+      nav.classList.add('is-open');
+    });
+    nav.addEventListener('click', event => {
+      const button = event.target.closest('.nav-disclosure');
+      if (button) {
+        const wasOpen = button === openDropdown();
+        setDropdown(openDropdown(), false);
+        setDropdown(button, !wasOpen);
+      } else if (event.target.closest('a')) closeMenu();
+    });
+    nav.addEventListener('keydown', event => {
+      const button = event.target.closest('.has-dropdown')?.querySelector('.nav-disclosure');
+      if (event.key === 'ArrowDown' && button && !event.target.closest('.nav-dropdown')) {
         event.preventDefault();
-        const open = link.getAttribute('aria-expanded') === 'true';
-        closeDropdowns(link);
-        link.setAttribute('aria-expanded', String(!open));
-        link.parentElement.classList.toggle('dropdown-open', !open);
+        setDropdown(button, true);
+        button.nextElementSibling.querySelector('a')?.focus();
       }
     });
-    link.addEventListener('keydown', event => {
-      if (event.key === 'ArrowDown') { event.preventDefault(); link.setAttribute('aria-expanded', 'true'); link.parentElement.classList.add('dropdown-open'); link.parentElement.querySelector('.nav-dropdown a')?.focus(); }
+    header.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const button = openDropdown();
+      if (button) { setDropdown(button, false); button.focus(); }
+      else if (nav.classList.contains('is-open')) { closeMenu(); menuButton.focus(); }
     });
-  });
-
-  if (menuButton && nav) {
-    const closeMenu = () => { menuButton.setAttribute('aria-expanded', 'false'); nav.classList.remove('is-open'); closeDropdowns(); };
-    menuButton.addEventListener('click', () => {
-      const open = menuButton.getAttribute('aria-expanded') === 'true';
-      menuButton.setAttribute('aria-expanded', String(!open)); nav.classList.toggle('is-open', !open);
-    });
-    nav.addEventListener('click', event => { if (event.target.closest('.nav-dropdown a') || !event.target.closest('.has-dropdown')) closeMenu(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeMenu(); menuButton.focus(); } });
-    document.addEventListener('click', event => { if (!nav.contains(event.target) && !menuButton.contains(event.target)) closeMenu(); });
+    document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); });
+    header.addEventListener('focusout', event => { if (!header.contains(event.relatedTarget)) closeMenu(); });
   }
 
   const openProgramme = () => {
@@ -224,6 +279,13 @@
   document.querySelectorAll('[data-current-year]').forEach(node => { node.textContent = String(new Date().getFullYear()); });
   document.querySelectorAll('.footer-location').forEach(node => { node.textContent = 'Proposed headquarters: Kasese Municipality, Kasese District, Uganda'; });
   finishContent?.();
+  if (nav && header) {
+    const cta = nav.querySelector('.nav-cta');
+    if (cta) nav.append(cta.closest('.nav-item') || cta);
+    if (finishContent) formatWordmark();
+    markCurrentLink();
+    fitHeader();
+  }
   const footerWhatsApp = document.querySelector('.footer-connect a[href^="https://wa.me/"]');
   if (footerWhatsApp && !footerWhatsApp.hidden) {
     const chatButton = footerWhatsApp.cloneNode(false);

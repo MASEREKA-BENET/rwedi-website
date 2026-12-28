@@ -365,6 +365,11 @@ export async function loadContent() {
         !pages.some((p) => p.slug === target)
       )
         continue;
+      const aboutDropdown = nav.querySelector('.has-dropdown .nav-dropdown');
+      if (r.slug === "partners" && r.data.location !== "footer" && aboutDropdown) {
+        add(aboutDropdown, r.title, href);
+        continue;
+      }
       const n = original.find(
         (n) => n.querySelector("a")?.hash && n.querySelector("a").href === href,
       );
