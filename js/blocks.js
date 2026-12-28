@@ -92,11 +92,13 @@ const collectionTypes = [
 ];
 function collectionRows(rows, kind) {
   const items = ordered(rows, kind);
+  // Founder and team records remain CMS-managed but are not public profile cards.
   return kind === "founders"
-    ? items.filter(r => !r.data.profilePage || r.data.profilePage === "our-founders")
+    ? []
     : items;
 }
 export function fillProfileCards(grid, profiles) {
+  if (!grid) return;
   const slots = [...grid.children];
   for (const [index, row] of profiles.entries()) {
     const card = el("article", null, "founder-card");
