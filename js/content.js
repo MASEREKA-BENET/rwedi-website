@@ -202,6 +202,10 @@ export async function loadContent() {
     : !filename || filename === "index.html"
       ? "home"
       : filename.replace(/\.html$/, "");
+  if (["our-founders", "our-team"].includes(slug)) {
+    location.replace(new URL("html/about.html", root).href);
+    return;
+  }
   const page = pages.find((r) => r.slug === slug),
     article = generic && params.get("article");
   const main = document.querySelector("main"),
@@ -340,7 +344,7 @@ export async function loadContent() {
       a.href = href;
       parent.append(a);
     }
-    for (const p of pages.filter((r) => r.data.nav)) {
+    for (const p of pages.filter((r) => r.data.nav && !["our-founders", "our-team"].includes(r.slug))) {
       const current = original.find((n) => {
         const a = n.querySelector("a");
         return a && !a.hash && pathSlug(a.href) === p.slug;
@@ -356,7 +360,13 @@ export async function loadContent() {
     for (const r of ordered(rows, "navigation")) {
       const href = safeUrl(r.data.url);
       if (!href) continue;
-      const target = pathSlug(href);
+      const url = new URL(href);
+      const target = pathSlug(href) || (
+        url.origin === root.origin && url.pathname.startsWith(new URL("p/", root).pathname)
+          ? url.searchParams.get("slug")
+          : null
+      );
+      if (["our-founders", "our-team"].includes(target) || /^(our\s+)?(founders|team)$/i.test(r.title.trim())) continue;
       if (
         target &&
         ["home", "about", "projects", "programmes", "news", "contact"].includes(

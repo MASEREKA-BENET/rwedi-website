@@ -15,10 +15,8 @@
       ['Who We Are', 'about.html#overview'],
       ['Mission and Vision', 'about.html#mission-vision'],
       ['Our Values', 'mission-and-vision.html'],
-      ['Our Founders', 'our-founders.html'],
       ['Organisation Overview', 'organisation-overview.html'],
       ['Governance', 'governance.html'],
-      ['Our Team', 'our-team.html'],
       ['Youth Advisory', 'youth-advisory.html'],
       ['Board Members', 'board-members.html'],
       ['Our Networks', 'our-networks.html']
