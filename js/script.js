@@ -26,7 +26,7 @@
     { title: 'Stories', href: 'news.html' },
     { title: 'Resources', href: 'index.html#resources' },
     { title: 'Contact', href: 'contact.html' },
-    { title: 'Support RAANET', href: 'contact.html#get-involved', cta: true }
+    { title: 'Get Involved', href: 'contact.html#get-involved', cta: true }
   ];
 
   if (nav) {
@@ -52,13 +52,38 @@
 
   function setDropdown(button, open) {
     if (!button) return;
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    clearTimeout(panel.hideTimer);
     button.setAttribute('aria-expanded', String(open));
-    document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+    if (open) {
+      panel.hidden = false;
+      panel.classList.remove('is-closing');
+      requestAnimationFrame(() => {
+        if (button.getAttribute('aria-expanded') === 'true') panel.classList.add('is-open');
+      });
+    } else {
+      panel.classList.remove('is-open');
+      panel.classList.add('is-closing');
+      panel.hideTimer = window.setTimeout(() => {
+        panel.hidden = true;
+        panel.classList.remove('is-closing');
+      }, 190);
+    }
   }
   const openDropdown = () => nav?.querySelector('.nav-disclosure[aria-expanded="true"]');
+  function closeDropdowns(except) {
+    nav.querySelectorAll('.nav-disclosure').forEach(button => {
+      if (button === except) return;
+      delete button.dataset.hoverOpened;
+      delete button.dataset.pinned;
+      setDropdown(button, false);
+    });
+  }
   function closeMenu() {
-    setDropdown(openDropdown(), false);
+    closeDropdowns();
     menuButton.setAttribute('aria-expanded', 'false');
+    menuButton.setAttribute('aria-label', 'Open main navigation');
     nav.classList.remove('is-open');
   }
 
@@ -94,14 +119,24 @@
     menuButton.addEventListener('click', () => {
       if (nav.classList.contains('is-open')) return closeMenu();
       menuButton.setAttribute('aria-expanded', 'true');
+      menuButton.setAttribute('aria-label', 'Close main navigation');
       nav.classList.add('is-open');
     });
     nav.addEventListener('click', event => {
       const button = event.target.closest('.nav-disclosure');
       if (button) {
-        const wasOpen = button === openDropdown();
-        setDropdown(openDropdown(), false);
-        setDropdown(button, !wasOpen);
+        if (button.dataset.hoverOpened === 'true') {
+          delete button.dataset.hoverOpened;
+          button.dataset.pinned = 'true';
+          setDropdown(button, true);
+        } else if (button.dataset.pinned === 'true') {
+          delete button.dataset.pinned;
+          setDropdown(button, false);
+        } else {
+          closeDropdowns(button);
+          button.dataset.pinned = 'true';
+          setDropdown(button, true);
+        }
       } else if (event.target.closest('a')) closeMenu();
     });
     nav.addEventListener('keydown', event => {
@@ -112,11 +147,39 @@
         button.nextElementSibling.querySelector('a')?.focus();
       }
     });
+    nav.querySelectorAll('.has-dropdown').forEach(item => {
+      const button = item.querySelector('.nav-disclosure');
+      item.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || header.classList.contains('compact-nav') || button.dataset.pinned === 'true') return;
+        closeDropdowns(button);
+        setDropdown(button, true);
+        button.dataset.hoverOpened = 'true';
+      });
+      item.addEventListener('pointerleave', event => {
+        if (event.pointerType !== 'mouse') return;
+        delete button.dataset.hoverOpened;
+        if (button.dataset.pinned !== 'true' && !item.contains(document.activeElement)) setDropdown(button, false);
+      });
+    });
     header.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
       const button = openDropdown();
-      if (button) { setDropdown(button, false); button.focus(); }
+      if (button) {
+        delete button.dataset.hoverOpened;
+        delete button.dataset.pinned;
+        setDropdown(button, false);
+        button.focus();
+      }
       else if (nav.classList.contains('is-open')) { closeMenu(); menuButton.focus(); }
+    });
+    nav.addEventListener('focusout', event => {
+      const item = event.target.closest('.has-dropdown');
+      if (item && !item.contains(event.relatedTarget)) {
+        const button = item.querySelector('.nav-disclosure');
+        delete button.dataset.hoverOpened;
+        delete button.dataset.pinned;
+        setDropdown(button, false);
+      }
     });
     document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); });
     header.addEventListener('focusout', event => { if (!header.contains(event.relatedTarget)) closeMenu(); });
@@ -279,7 +342,10 @@
   finishContent?.();
   if (nav && header) {
     const cta = nav.querySelector('.nav-cta');
-    if (cta) nav.append(cta.closest('.nav-item') || cta);
+    if (cta) {
+      cta.textContent = 'Get Involved';
+      nav.append(cta.closest('.nav-item') || cta);
+    }
     if (finishContent) formatWordmark();
     markCurrentLink();
     fitHeader();
